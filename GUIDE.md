@@ -18,7 +18,7 @@
 
 ---
 
-תתקין את הסקיל מ־github.com/danagerichter/effects לתוך ~/.claude/skills/effects ותריץ את ההתקנה שלו. אם כבר יש שם תיקייה בשם effects, תעביר אותה קודם ל־~/.claude/skills-old בלי למחוק אותה
+תתקין את הסקיל מ־github.com/danagerichter/effects לתוך `~/.claude/skills/effects` ותריץ את ההתקנה שלו. אם כבר יש שם תיקייה בשם effects, תעביר אותה קודם ל־`~/.claude/skills-old` בלי למחוק אותה
 
 ---
 
