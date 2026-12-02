@@ -1,0 +1,79 @@
+<!--fx
+{"id": "sale-timer", "order": 33, "name": "מבצע",
+ "what": "כרטיס בורדו מתחת לסנטר עם שעון שסופר לאחור, השניות יורדות באמת",
+ "params": {
+   "text": {"default": "המבצע נגמר בעוד", "help": "השורה מעל השעון"},
+   "from": {"default": "23:59:59", "help": "מאיפה סופרים, שעות:דקות:שניות"},
+   "units": {"default": "שעות|דקות|שניות", "help": "המילים מתחת לספרות, עם |"}
+ },
+ "behind": false, "still": 0.6}
+-->
+<style>
+  #tm-card { background: var(--accent); color: var(--cream); border-radius: 44px; padding: 26px 44px 26px;
+             box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 18px 44px rgba(0,0,0,.28);
+             display: flex; flex-direction: column; align-items: center; }
+  #tm-label { font: 600 40px/1.2 Heebo; white-space: nowrap; opacity: .92; }
+  #tm-clock { display: flex; direction: ltr; align-items: flex-start; gap: 8px; margin-top: 8px; }
+  .tm-grp { display: flex; flex-direction: column; align-items: center; }
+  .tm-digits { display: flex; font: 800 124px/1 Heebo; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tm-sep { font: 800 112px/1 Heebo; opacity: .6; padding: 0 2px; transform: translateY(-4px); }
+  .tm-cell { display: inline-block; height: 1em; overflow: hidden; width: 0.6em; text-align: center;
+             -webkit-mask-image: linear-gradient(transparent 0, #000 12%, #000 88%, transparent 100%);
+             mask-image: linear-gradient(transparent 0, #000 12%, #000 88%, transparent 100%); }
+  .tm-strip { display: flex; flex-direction: column; }
+  .tm-strip span { display: block; height: 1em; }
+  .tm-unit { font: 500 26px/1 Heebo; opacity: .72; margin-top: 6px; direction: rtl; }
+</style>
+
+<template id="front">
+  <div id="tm-card">
+    <div id="tm-label">{{text}}</div>
+    <div id="tm-clock"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), card = $("#tm-card"), clock = $("#tm-clock");
+  const parts = String(P.from).split(":").map((x) => parseInt(x, 10) || 0);
+  while (parts.length < 3) parts.unshift(0);
+  let secs = parts[0] * 3600 + parts[1] * 60 + parts[2];
+  const T0 = 0.6, ticks = Math.max(0, Math.floor(L - T0 - 0.45)) + 1; // a tick each whole second while it is on screen
+  const show = (s) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((v) => String(v).padStart(2, "0")).join("");
+  const seq = [];
+  for (let k = 0; k <= ticks; k++) seq.push(show(Math.max(0, secs - k)));
+  const units = A.list(P.units);
+  // six digit cells; each holds the values it passes through, newest on top, and rolls down on a change
+  const cells = [];
+  for (let g = 0; g < 3; g++) {
+    if (g) clock.insertAdjacentHTML("beforeend", '<div class="tm-sep">:</div>');
+    const grp = document.createElement("div"); grp.className = "tm-grp";
+    const dg = document.createElement("div"); dg.className = "tm-digits";
+    for (let d = 0; d < 2; d++) {
+      const i = g * 2 + d, vals = [seq[0][i]];
+      const change = [];
+      for (let k = 1; k < seq.length; k++) if (seq[k][i] !== seq[k - 1][i]) { vals.push(seq[k][i]); change.push(k); }
+      const cell = document.createElement("span"); cell.className = "tm-cell";
+      const st = document.createElement("span"); st.className = "tm-strip";
+      [...vals].reverse().forEach((v) => { const s = document.createElement("span"); s.textContent = v; st.appendChild(s); });
+      cell.appendChild(st); dg.appendChild(cell); cells.push({ st, n: vals.length, change });
+    }
+    grp.appendChild(dg);
+    grp.insertAdjacentHTML("beforeend", `<div class="tm-unit">${A.esc(units[g] || "")}</div>`);
+    clock.appendChild(grp);
+  }
+  const w = Math.min(760, Math.max(card.scrollWidth, 560)), h = card.scrollHeight;
+  card.style.width = w + "px";
+  A.place(card, A.centreX(A.CX, w), Math.min(Z.below.y0 + 6, A.SAFE.y1 - h), w, h);
+  const fs = 124;
+  cells.forEach((c) => {
+    tl.set(c.st, { y: -(c.n - 1) * fs }, 0);
+    c.change.forEach((k, j) => {
+      const s = A.SPR.land;
+      tl.fromTo(c.st, { y: -(c.n - 1 - j) * fs }, { y: -(c.n - 2 - j) * fs, duration: s.dur, ease: s.ease, immediateRender: false }, T0 + (k - 1) * 1.0);
+    });
+  });
+  A.arrive(tl, card, 0, { from: { y: 40 }, to: { y: 0 } });
+  A.leave(tl, card, L - 0.3, { y: 36, scale: 0.97 });
+};
+</script>

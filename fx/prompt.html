@@ -1,0 +1,53 @@
+<!--fx
+{"id": "prompt", "order": 38, "name": "פרומפט", "aliases": ["פרומפט שנכתב", "הקלדה"],
+ "what": "שורת כתיבה של צ׳אט מעל הראש: הפרומפט מוקלד אות אחרי אות, כפתור השליחה נלחץ וקו דק רץ כאילו ה-AI עובד",
+ "params": {
+   "text": {"default": "תכתוב לי הצעת מחיר ללקוח חדש", "help": "הפרומפט, עד שתי שורות"}
+ },
+ "behind": false, "still": 0.9}
+-->
+<style>
+  #pr-bar { display: flex; align-items: center; gap: 18px; padding: 20px 22px 20px 26px; border-radius: 44px; position: relative; overflow: hidden; }
+  #pr-tx { flex: 1; min-width: 0; font: 500 38px/1.25 Heebo; color: var(--ink); position: relative; }
+  #pr-ghost { visibility: hidden; }
+  #pr-live { position: absolute; inset: 0; }
+  #pr-caret { display: inline-block; width: 3px; height: 1.05em; background: var(--accent); vertical-align: -0.17em; margin-right: 2px; }
+  #pr-send { width: 72px; height: 72px; border-radius: 50%; background: var(--ink); flex: none; display: flex; align-items: center; justify-content: center; }
+  #pr-send svg { width: 34px; height: 34px; }
+  #pr-run { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accent); transform-origin: 100% 50%; }
+</style>
+
+<template id="front">
+  <div id="pr-bar" class="fx-card">
+    <div id="pr-tx"><span id="pr-ghost">{{text}}</span><span id="pr-live"><span id="pr-typed"></span><i id="pr-caret"></i></span></div>
+    <div id="pr-send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div id="pr-run"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), bar = $("#pr-bar");
+  const w = 840;
+  bar.style.width = w + "px";
+  const h = bar.offsetHeight;   // the hidden full text sizes the bar, so it never grows while typing
+  const y = Math.max(A.SAFE.y0 + 10, Math.min((Z.above.y0 + Z.above.y1) / 2 - h / 2, Z.above.y1 - h));
+  A.place(bar, A.centreX(A.CX, w), y, w, h);
+
+  A.go(tl, bar, { y: -30, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  // typed letter by letter at a human pace, the caret steady while typing and blinking while it waits
+  const chars = [...String(P.text)], t0 = 0.35, td = Math.min(L - 1.4, Math.max(0.8, chars.length * 0.045));
+  const typed = $("#pr-typed"), st = { n: 0 };
+  tl.fromTo(st, { n: 0 }, { n: chars.length, duration: td, ease: "none", immediateRender: true,
+    onUpdate: () => { typed.textContent = chars.slice(0, Math.round(st.n)).join(""); } }, t0);
+  for (let t = 0.05; t < t0; t += 0.5) { tl.set("#pr-caret", { opacity: 1 }, t); tl.set("#pr-caret", { opacity: 0 }, t + 0.25); }
+  tl.set("#pr-caret", { opacity: 1 }, t0);
+  // sent: the button gives under the press, the caret goes, a thin line runs along the bottom
+  const ts = t0 + td + 0.2;
+  tl.fromTo("#pr-send", { scale: 1 }, { scale: 0.86, duration: 0.08, ease: "power2.out", immediateRender: false }, ts);
+  A.go(tl, "#pr-send", { scale: 0.86 }, { scale: 1 }, ts + 0.08, A.SPR.land);
+  tl.set("#pr-caret", { opacity: 0 }, ts);
+  tl.fromTo("#pr-run", { scaleX: 0 }, { scaleX: 1, duration: Math.max(0.3, L - ts - 0.45), ease: "power1.inOut", immediateRender: true }, ts + 0.05);
+  A.leave(tl, bar, L - 0.3, { y: -24 });
+};
+</script>

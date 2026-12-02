@@ -1,0 +1,44 @@
+/* effects: the look shared by every effect. Colours, the font, the two materials. */
+@font-face { font-family: "Heebo"; src: url("assets/Heebo.ttf") format("truetype"); font-weight: 100 900; font-display: block; }
+
+:root {
+  --ink: #15171c;        /* text on light */
+  --muted: #6f737b;      /* secondary text on light */
+  --cream: #fbf8f3;      /* paper */
+  --accent: #a51e36;     /* burgundy, "the red" */
+  --ok: #1f8a5b;         /* good, on light */
+  --ok-light: #7fd6a8;   /* good, on dark */
+  --sky: #b4cfea;        /* the brand blue, on dark */
+  --star: #f0a91b;
+}
+
+#root, #root * { box-sizing: border-box; }
+#root { font-family: "Heebo", sans-serif; direction: rtl; }
+
+.fx-layer { position: absolute; inset: 0; pointer-events: none; }
+.fx-abs { position: absolute; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* light material: paper card under the chin or beside the head */
+.fx-card {
+  background: rgba(251, 248, 243, 0.95);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  color: var(--ink);
+  border-radius: 44px;
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px rgba(0, 0, 0, 0.24);
+}
+
+/* dark material: a band above the head, over a bright wall */
+.fx-glass {
+  background: rgba(16, 17, 22, 0.78);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  color: #fff;
+  border-radius: 40px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+/* text straight on the footage (behind the head): white with a soft shadow, never a stroke or a glow */
+.fx-onvideo { color: #fff; text-shadow: 0 4px 22px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35); }

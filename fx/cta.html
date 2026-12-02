@@ -1,0 +1,92 @@
+<!--fx
+{"id": "cta", "order": 7, "name": "תגיבו", "aliases": ["קריאה לפעולה", "תגובה", "מילת קוד"],
+ "what": "סוף הסרטון: 'תגיבו' ומילת הקוד ענקיות מאחורייך, ומתחת לסנטר מישהו מגיב את המילה באינסטגרם ואת עונה לו 'שלחתי לך ב-DM'",
+ "params": {
+   "word":      {"default": "אפקטים", "help": "מילת הקוד"},
+   "text":      {"default": "תגיבו", "help": "השורה הקטנה מעל המילה"},
+   "handle":    {"default": "danaellag", "help": "שם המשתמש שלך באינסטגרם"},
+   "avatar":    {"default": "", "help": "תמונת הפרופיל שלך (קובץ jpg או png). ריק = עיגול עם האות הראשונה"},
+   "reply":     {"default": "היי, שלחתי לך ב-DM", "help": "התשובה שלך"},
+   "commenter": {"default": "ron_01", "help": "שם בדוי של המגיב (לא אדם אמיתי)"}
+ },
+ "files": {"avatar": "file"},
+ "behind": true, "still": 0.82}
+-->
+<style>
+  #ct2-big { position: absolute; display: flex; flex-direction: column; align-items: center; }
+  #ct2-small { font: 700 76px/1 Heebo; letter-spacing: -0.01em; }
+  #ct2-word { font: 900 300px/1 Heebo; letter-spacing: -0.03em; white-space: nowrap; margin-top: -6px; }
+  #ct2-ig { border-radius: 28px; overflow: hidden; background: #fff; color: #000; box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+  .ct2-cm { display: flex; gap: 18px; padding: 18px 26px 0; align-items: flex-start; }
+  .ct2-pic { width: 62px; height: 62px; border-radius: 50%; flex: none; background-size: cover; background-position: 50% 30%;
+             display: flex; align-items: center; justify-content: center; font: 800 26px/1 Heebo; color: #fff; }
+  .ct2-bd { flex: 1; min-width: 0; }
+  .ct2-u { font: 700 23px/1.3 Heebo; } .ct2-u span { direction: ltr; unicode-bidi: isolate; }
+  .ct2-u small { font: 400 22px Heebo; color: #737373; margin-right: 10px; }
+  .ct2-tx { font: 400 30px/1.25 Heebo; margin-top: 2px; }
+  .ct2-lk { width: 40px; flex: none; padding-top: 14px; }
+  .ct2-lk svg { width: 26px; height: 26px; display: block; margin: 0 auto; }
+  .ct2-cm.reply { padding-right: 106px; } .ct2-cm.reply .ct2-pic { width: 48px; height: 48px; font-size: 20px; }
+  #ct2-in { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; border-top: 1px solid #efefef; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: #fff; }
+  #ct2-me { width: 50px; height: 50px; border-radius: 50%; background-size: cover; flex: none; }
+  #ct2-bx { position: relative; flex: 1; height: 56px; border-radius: 28px; border: 1px solid #dbdbdb; display: flex; align-items: center; padding: 0 22px; font: 400 28px Heebo; }
+  #ct2-ph { color: #8e8e8e; }
+  #ct2-typed { position: absolute; right: 22px; top: 0; height: 56px; display: flex; align-items: center; color: #000; }
+  #ct2-post { font: 700 24px Heebo; color: #0095f6; }
+</style>
+
+<template id="back">
+  <div id="ct2-big" class="fx-onvideo"><div id="ct2-small">{{text}}</div><div id="ct2-word">{{word}}</div></div>
+</template>
+<template id="front">
+  <div id="ct2-ig">
+    <div class="ct2-cm" id="ct2-m1"><div class="ct2-pic" id="ct2-p1"></div><div class="ct2-bd"><div class="ct2-u"><span>{{commenter}}</span> <small>1 שנ׳</small></div><div class="ct2-tx">{{word}}</div></div><div class="ct2-lk"></div></div>
+    <div class="ct2-cm reply" id="ct2-m2"><div class="ct2-pic" id="ct2-p2"></div><div class="ct2-bd"><div class="ct2-u"><span>{{handle}}</span> <small>1 שנ׳</small></div><div class="ct2-tx">{{reply}}</div></div><div class="ct2-lk"></div></div>
+    <div id="ct2-in"><div id="ct2-me"></div><div id="ct2-bx"><span id="ct2-ph">הוספת תגובה...</span><span id="ct2-typed"></span></div><div id="ct2-post">פרסום</div></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s);
+  const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2"><path d="M12 21s-7.5-4.6-9.5-9.2C1.3 8.6 3.4 5 7 5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.7 3.6 4.5 6.8C19.5 16.4 12 21 12 21z"/></svg>';
+  document.querySelectorAll(".ct2-lk").forEach((e) => (e.innerHTML = heart));
+  // the commenter: a made-up name and the grey default avatar (never a real person); the reply: your own photo
+  ["#ct2-p1", "#ct2-me"].forEach((s) => ($(s).style.backgroundImage = "url('assets/av-default.svg')"));
+  const me = $("#ct2-p2");
+  if (String(P.avatar || "").includes("assets/")) me.style.backgroundImage = `url('${P.avatar}')`;
+  else { me.style.background = "var(--accent)"; me.textContent = [...String(P.handle)][0] || ""; }
+
+  // the big words behind the head: as wide as fits, the head covering about a quarter of the word (EDIT.md)
+  const big = $("#ct2-big"), word = $("#ct2-word");
+  let fs = A.fit(word, 860, 120);
+  const k = A.ink(P.word, `900 ${fs}px Heebo`, fs), gh = k.bottom - k.top;
+  const bh = big.offsetHeight, bw = Math.max(word.offsetWidth, $("#ct2-small").offsetWidth) + 20;
+  const wordTop = bh - fs;                                       // the word's line box inside the block
+  let y = Z.headTop + 0.25 * gh - k.bottom - wordTop;
+  y = Math.max(y, A.SAFE.y0 + 10);
+  A.place(big, A.centreX(A.CX, bw), y, bw, bh);
+
+  // the comment card under the chin
+  const ig = $("#ct2-ig"), w = 800, h = 310;
+  A.place(ig, A.centreX(A.CX, w), Math.min(Z.below.y0 + 10, A.SAFE.y1 - h - 40), w, h);   // its shadow stays inside too
+  ["#ct2-m1", "#ct2-m2"].forEach((s) => tl.set(s, { opacity: 0 }, 0));
+
+  // 1) the words jump in behind her, 2) the card rises, 3) someone types the word and posts it, 4) your reply lands
+  A.go(tl, big, { scale: 1.18, opacity: 0, filter: "blur(12px)" }, { scale: 1, opacity: 1, filter: "blur(0px)" }, 0, A.spring(1, 0.3));
+  A.go(tl, ig, { y: 60, opacity: 0 }, { y: 0, opacity: 1 }, 0.2, A.SPR.ui);
+  const word0 = String(P.word), typed = $("#ct2-typed"), t0 = 0.5, td = Math.min(0.6, 0.08 * [...word0].length);
+  const st = { n: 0 };
+  tl.fromTo(st, { n: 0 }, { n: [...word0].length, duration: td, ease: "none", immediateRender: true,
+    onUpdate: () => { const s = [...word0].slice(0, Math.round(st.n)).join(""); typed.textContent = s; $("#ct2-ph").style.opacity = s ? 0 : 1; } }, t0);
+  tl.fromTo("#ct2-post", { opacity: 0.35 }, { opacity: 1, duration: 0.1, immediateRender: true }, t0 + td);
+  const tp = t0 + td + 0.12;
+  tl.set(typed, { opacity: 0 }, tp); tl.set("#ct2-ph", { opacity: 1 }, tp); tl.set("#ct2-post", { opacity: 0.35 }, tp);
+  A.go(tl, "#ct2-m1", { opacity: 0, y: 10 }, { opacity: 1, y: 0 }, tp, A.SPR.ui);
+  const tr = tp + 0.5;
+  A.go(tl, "#ct2-m2", { opacity: 0, y: 10 }, { opacity: 1, y: 0 }, tr, A.SPR.ui);
+  tl.fromTo("#ct2-m2", { backgroundColor: "rgba(0,149,246,.12)" }, { backgroundColor: "rgba(0,149,246,0)", duration: 0.6, immediateRender: false }, tr + 0.2);
+  A.leave(tl, ig, L - 0.3, { y: 40 });
+  A.leave(tl, big, L - 0.28, { scale: 0.97 });
+};
+</script>

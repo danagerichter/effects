@@ -1,0 +1,74 @@
+<!--fx
+{"id": "checklist", "order": 5, "name": "רשימת משימות",
+ "what": "כרטיס זכוכית מתחת לסנטר: Claude עובד על רשימה, כל שורה מסתובבת ואז מקבלת וי ירוק",
+ "params": {
+   "text":  {"default": "קראתי 24 מיילים|עניתי ל־3 לקוחות|קבעתי פגישה ליום ג׳|שלחתי הצעת מחיר", "help": "השורות עם |, 2 עד 6"},
+   "title": {"default": "Claude עובד בשבילך", "help": "הכותרת של הכרטיס"},
+   "logo":  {"default": "claude.svg", "help": "הסמל הקטן ליד הכותרת (ריק = בלי)"},
+   "ticks": {"default": "", "help": "מתי כל שורה מקבלת וי, בשניות מתחילת האפקט עם | (ריק = בשווה)"}
+ },
+ "files": {"logo": "file"},
+ "behind": false, "still": 0.86}
+-->
+<style>
+  #tk-card { padding: 26px 34px 26px; border-radius: 40px; color: #fff;
+             background: rgba(22, 23, 28, 0.62); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+             box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.08), 0 18px 44px rgba(0,0,0,.3); }
+  #tk-head { display: flex; align-items: center; gap: 14px; height: 52px; }
+  #tk-logo { width: 38px; height: 38px; flex: none; }
+  #tk-title { flex: 1; font: 700 32px/1.1 Heebo; white-space: nowrap; }
+  #tk-count { position: relative; font: 600 26px/1 Heebo; color: rgba(255,255,255,.55); direction: ltr; }
+  .tk-row { display: flex; align-items: center; gap: 18px; }
+  .tk-ic { position: relative; width: 40px; height: 40px; flex: none; }
+  .tk-ic > * { position: absolute; inset: 0; }
+  .tk-empty { border-radius: 50%; border: 3px solid rgba(255,255,255,.28); }
+  .tk-spin { border-radius: 50%; border: 3px solid rgba(255,255,255,.18); border-top-color: #fff; }
+  .tk-done { border-radius: 50%; background: #34c46e; display: flex; align-items: center; justify-content: center; }
+  .tk-done svg { width: 24px; height: 24px; }
+  .tk-t { font: 600 32px/1.2 Heebo; white-space: nowrap; }
+</style>
+
+<template id="front">
+  <div id="tk-card">
+    <div id="tk-head"><img id="tk-logo" src="{{logo}}"><div id="tk-title">{{title}}</div><div id="tk-count"></div></div>
+    <div id="tk-rows"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), card = $("#tk-card");
+  if (!String(P.logo || "").trim()) $("#tk-logo").remove();
+  const rows = A.list(P.text).slice(0, 6), n = rows.length;
+  const check = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  rows.forEach((r, i) => $("#tk-rows").insertAdjacentHTML("beforeend",
+    `<div class="tk-row" id="tk-r${i}"><div class="tk-ic"><div class="tk-empty"></div><div class="tk-spin" id="tk-s${i}"></div><div class="tk-done" id="tk-d${i}">${check}</div></div><div class="tk-t" id="tk-t${i}">${A.esc(r)}</div></div>`));
+  // as tall as the room under the chin allows: the rows get shorter before the card ever reaches the face
+  const w = 800, room = Z.below.y1 - Z.below.y0 - 30, rowH = Math.max(46, Math.min(64, (room - 52 - 52 - 10) / Math.max(1, n)));
+  document.querySelectorAll(".tk-row").forEach((r) => (r.style.height = rowH + "px"));
+  document.querySelectorAll(".tk-t").forEach((t) => { t.style.fontSize = Math.round(rowH * 0.5) + "px"; A.fit(t, w - 68 - 58 - 20, 20); });
+  card.style.width = w + "px";
+  const h = card.scrollHeight;
+  A.place(card, A.centreX(A.CX, w), Math.min(Z.below.y0, A.SAFE.y1 - h - 30), w, h);
+  // the counter: one span per value, shown in turn (no text written during the render)
+  for (let k = 0; k <= n; k++) $("#tk-count").insertAdjacentHTML("beforeend", `<span id="tk-c${k}" style="${k ? "position:absolute;right:0;top:0;opacity:0" : ""}">${k}/${n}</span>`);
+
+  A.go(tl, card, { y: 70, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  let ticks = A.list(P.ticks).map(parseFloat).filter((x) => !isNaN(x));
+  if (ticks.length < n) { const a = 0.75, b = Math.max(a + 0.4, L - 0.7); ticks = rows.map((_, i) => a + ((b - a) * i) / Math.max(1, n - 1)); }
+  rows.forEach((_, i) => {
+    const at = ticks[i], s0 = Math.max(0.2, at - 0.5);
+    tl.set([`#tk-s${i}`, `#tk-d${i}`], { opacity: 0 }, 0);
+    tl.fromTo(`#tk-t${i}`, { opacity: 0.42 }, { opacity: 0.42, duration: 0.01, immediateRender: true }, 0);
+    // works on it (the ring turns), then the tick lands and the line lights up
+    tl.set(`#tk-s${i}`, { opacity: 1 }, s0);
+    tl.fromTo(`#tk-s${i}`, { rotation: 0 }, { rotation: 360 * (at - s0) / 0.6, duration: at - s0, ease: "none", immediateRender: false }, s0);
+    tl.set(`#tk-s${i}`, { opacity: 0 }, at);
+    A.go(tl, `#tk-d${i}`, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }, at, A.SPR.land);
+    tl.to(`#tk-t${i}`, { opacity: 1, duration: 0.2, ease: "power1.out" }, at);
+    tl.set(`#tk-c${i}`, { opacity: 0 }, at);
+    tl.set(`#tk-c${i + 1}`, { opacity: 1 }, at);
+  });
+  A.leave(tl, card, L - 0.3, { y: 50 });
+};
+</script>

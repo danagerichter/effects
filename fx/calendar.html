@@ -1,0 +1,67 @@
+<!--fx
+{"id": "calendar", "order": 37, "name": "יומן מלא",
+ "what": "לוח שנה ענק על הקיר מאחורייך, הימים מתמלאים אחד אחד עד שהיומן מלא",
+ "params": {
+   "text":  {"default": "היומן מלא", "help": "המילים שנוחתות בסוף"},
+   "month": {"default": "", "help": "החודש בפורמט 2026-12 (ריק = החודש הנוכחי)"},
+   "free":  {"default": "שבת", "help": "ימים שנשארים פנויים: שבת, שישי ושבת, או ריק"}
+ },
+ "behind": true, "still": 0.85}
+-->
+<style>
+  #cl-board { background: rgba(251, 248, 243, 0.96); color: var(--ink); border-radius: 44px; padding: 26px 30px 30px;
+              box-shadow: 0 18px 48px rgba(0,0,0,.25); }
+  #cl-head { display: flex; align-items: baseline; justify-content: space-between; height: 72px; }
+  #cl-month { font: 800 56px/1 Heebo; letter-spacing: -0.02em; }
+  #cl-title { font: 800 56px/1 Heebo; letter-spacing: -0.02em; color: var(--accent); }
+  #cl-days, #cl-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  #cl-days { margin: 10px 0 10px; }
+  #cl-days div { text-align: center; font: 700 30px/1 Heebo; color: var(--muted); }
+  .cl-c { position: relative; height: 96px; border-radius: 22px; background: #ece8e0; }
+  .cl-c.x { background: transparent; }
+  .cl-c b { position: absolute; top: 12px; right: 14px; font: 600 28px/1 Heebo; color: var(--muted); }
+  .cl-f { position: absolute; inset: 0; border-radius: 22px; background: var(--accent); }
+  .cl-f b { color: #fff; }
+</style>
+
+<template id="back">
+  <div id="cl-board">
+    <div id="cl-head"><div id="cl-month"></div><div id="cl-title">{{text}}</div></div>
+    <div id="cl-days"><div>א</div><div>ב</div><div>ג</div><div>ד</div><div>ה</div><div>ו</div><div>ש</div></div>
+    <div id="cl-grid"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const $ = (s) => document.querySelector(s), board = $("#cl-board"), grid = $("#cl-grid");
+  const names = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+  const [yy, mm] = String(P.month || String(P._today).slice(0, 7)).split("-").map((x) => parseInt(x, 10));
+  $("#cl-month").textContent = names[mm - 1];
+  const first = new Date(yy, mm - 1, 1).getDay(), days = new Date(yy, mm, 0).getDate();  // fixed dates: same every render
+  const freeDays = String(P.free).includes("שישי") ? [5, 6] : String(P.free).includes("שבת") ? [6] : [];
+  const cells = [];
+  for (let i = 0; i < first; i++) grid.insertAdjacentHTML("beforeend", '<div class="cl-c x"></div>');
+  for (let d = 1; d <= days; d++) {
+    const el = document.createElement("div"); el.className = "cl-c"; el.innerHTML = `<b>${d}</b>`;
+    const wd = (first + d - 1) % 7;
+    if (!freeDays.includes(wd)) { const f = document.createElement("div"); f.className = "cl-f"; f.innerHTML = `<b>${d}</b>`; el.appendChild(f); cells.push(f); }
+    grid.appendChild(el);
+  }
+  const w = 856;   // its shadow must stay inside the safe zone too
+  board.style.width = w + "px";
+  const h = board.scrollHeight;
+  A.place(board, A.SAFE.x0 + 22, A.SAFE.y0 + 12, w, Math.min(h, A.SAFE.y1 - A.SAFE.y0 - 40));
+
+  // the board settles on the wall, the days fill in a seeded order, the title lands last
+  A.arrive(tl, board, 0, { from: { scale: 0.97 } });
+  const r = A.rng(7 + days), order = cells.map((c, i) => [r(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const t0 = 0.3, t1 = Math.max(t0 + 0.8, L - 1.05);
+  order.forEach((c, i) => {
+    const at = t0 + ((t1 - t0) * i) / order.length;
+    A.go(tl, c, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }, at, A.SPR.ui);
+  });
+  A.go(tl, "#cl-title", { opacity: 0, scale: 1.2, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }, t1 + 0.1, A.SPR.land);
+  A.leave(tl, board, L - 0.28, { scale: 0.98 });
+};
+</script>

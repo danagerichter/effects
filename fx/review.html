@@ -1,0 +1,68 @@
+<!--fx
+{"id": "review", "order": 32, "name": "ביקורת",
+ "what": "כרטיס ביקורת של לקוח עולה מתחת לסנטר: הכוכבים נדלקים אחד אחד והציטוט נכתב מילה מילה",
+ "params": {
+   "text":  {"default": "חסך לי 5 שעות בשבוע", "help": "הציטוט, עד שתי שורות"},
+   "name":  {"default": "מיכל", "help": "שם הלקוח (שם בדוי, לא אדם אמיתי)"},
+   "role":  {"default": "לקוחה", "help": "שורה קטנה מתחת לשם"},
+   "stars": {"default": "5", "help": "כמה כוכבים, 1 עד 5"}
+ },
+ "behind": false, "still": 0.8}
+-->
+<style>
+  #rv-card { padding: 30px 40px 34px; display: flex; flex-direction: column; gap: 18px; }
+  #rv-top { display: flex; align-items: center; gap: 18px; }
+  #rv-av { width: 68px; height: 68px; border-radius: 50%; background: #c8c5be; color: #fff; flex: none;
+           display: flex; align-items: center; justify-content: center; font: 700 32px/1 Heebo; }
+  #rv-who { flex: 1; min-width: 0; }
+  #rv-name { font: 700 34px/1.15 Heebo; }
+  #rv-role { font: 500 26px/1.2 Heebo; color: var(--muted); margin-top: 2px; }
+  #rv-stars { display: flex; gap: 6px; direction: ltr; flex: none; }
+  .rv-star { width: 44px; height: 44px; }
+  .rv-star path { fill: #dcd8d0; }
+  #rv-quote { font: 600 44px/1.22 Heebo; letter-spacing: -0.01em; }
+  #rv-quote span { display: inline-block; white-space: pre; }
+</style>
+
+<template id="front">
+  <div id="rv-card" class="fx-card">
+    <div id="rv-top">
+      <div id="rv-av"></div>
+      <div id="rv-who"><div id="rv-name">{{name}}</div><div id="rv-role">{{role}}</div></div>
+      <div id="rv-stars"></div>
+    </div>
+    <div id="rv-quote"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), card = $("#rv-card");
+  $("#rv-av").textContent = [...String(P.name).trim()][0] || "";
+  const n = Math.max(1, Math.min(5, parseInt(P.stars) || 5));
+  const star = "M12 2.6l2.82 5.72 6.31.92-4.57 4.45 1.08 6.29L12 17l-5.64 2.97 1.08-6.29L2.87 9.24l6.31-.92z";
+  for (let i = 0; i < 5; i++) {
+    $("#rv-stars").insertAdjacentHTML("beforeend", `<svg class="rv-star" viewBox="0 0 24 24"><path d="${star}"/></svg>`);
+  }
+  const words = String(P.text).trim().split(/\s+/);
+  $("#rv-quote").innerHTML = "״" + words.map((w, i) => `<span>${A.esc(w)}${i < words.length - 1 ? " " : ""}</span>`).join("") + "״";
+  const w = 800;
+  card.style.width = w + "px";
+  const h = card.scrollHeight;
+  const y = Math.min(Z.below.y0, A.SAFE.y1 - h);
+  A.place(card, A.centreX(A.CX, w), y, w, h);
+
+  // the card rises from below, the stars light one by one, the quote writes itself word by word
+  A.go(tl, card, { y: 70, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  const stars = [...document.querySelectorAll(".rv-star")];
+  stars.forEach((s, i) => {
+    if (i >= n) return;
+    const at = 0.35 + 0.09 * i;
+    A.go(tl, s, { scale: 0.6 }, { scale: 1 }, at, A.SPR.land);
+    tl.fromTo(s.querySelector("path"), { fill: "#dcd8d0" }, { fill: "#f0a91b", duration: 0.16, ease: "power1.out", immediateRender: true }, at);
+  });
+  [...document.querySelectorAll("#rv-quote span")].forEach((s, i) =>
+    A.go(tl, s, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)" }, 0.55 + 0.08 * i, A.SPR.ui));
+  A.leave(tl, card, L - 0.3, { y: 50 });
+};
+</script>

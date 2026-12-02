@@ -1,0 +1,73 @@
+<!--fx
+{"id": "3d-logo", "order": 2, "name": "לוגו בתלת מימד", "aliases": ["לוגואים בתלת מימד", "סמלים בתלת מימד"],
+ "what": "סמלים בתלת מימד עפים מהעומק ומרחפים משני צדי הראש, מאחורייך, ומסתובבים לאט",
+ "params": {
+   "logos": {"default": "claude.svg|openai.svg", "help": "קבצי הסמלים הרשמיים (svg או png) עם |, 1 עד 3. ברירת מחדל: Claude ו־ChatGPT"},
+   "colors": {"default": "|#f4f2ee", "help": "צבע לכל סמל עם | (ריק = הצבעים של הקובץ). ברירת מחדל: Claude בצבע שלו, ChatGPT בלבן חם"},
+   "size":  {"default": "300", "help": "גודל כל סמל בפיקסלים, 200 עד 340"}
+ },
+ "files": {"logos": "files"},
+ "behind": true, "fullframe": true, "still": 0.45}
+-->
+<style>
+  #lg-shade { position: absolute; inset: 0; }
+  #lg-cam { position: absolute; inset: 0; }
+  .lg-mk { position: absolute; transform-style: preserve-3d; }
+  .lg-mk img, .lg-mk i { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .lg-mk i { -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+             -webkit-mask-position: center; mask-position: center; }
+  .lg-sh { position: absolute; width: 260px; height: 50px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.35), rgba(0,0,0,0)); }
+</style>
+
+<template id="back">
+  <div id="lg-shade"></div>
+  <div id="lg-cam"></div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), cam = $("#lg-cam");
+  const logos = A.list(P.logos).slice(0, 3), n = logos.length;
+  const size = Math.max(200, Math.min(340, parseInt(P.size) || 300)), half = size / 2;
+  // one on each side of the head, a little above the hair line; a third one above the head. Behind her, so they may
+  // tuck behind her hair, never in front of her face.
+  const cy = Math.max(A.SAFE.y0 + half + 20, Z.headTop + 20);
+  const xL = Math.max(A.SAFE.x0 + half + 6, Math.min(F.agg.faceX0 - 10, Z.cx - half - 40));
+  const xR = Math.min(A.SAFE.x1 - half - 6, Math.max(F.agg.faceX1 + 10, Z.cx + half + 40));
+  const roomL = Z.cx - A.SAFE.x0, roomR = A.SAFE.x1 - Z.cx;
+  const spots = n === 1 ? [[roomR >= roomL ? xR : xL, cy]]
+    : n === 2 ? [[xR, cy - 30], [xL, cy]]
+    : [[xR, cy - 30], [xL, cy], [Math.min(Math.max(Z.cx, A.SAFE.x0 + half), A.SAFE.x1 - half), A.SAFE.y0 + half + 10]];
+  Object.assign(cam.style, { perspective: "1400px", perspectiveOrigin: `${Z.cx}px ${cy + 120}px` });
+  $("#lg-shade").style.background = `radial-gradient(ellipse 75% 55% at ${(Z.cx / 10.8).toFixed(1)}% ${(cy / 19.2).toFixed(1)}%, rgba(20,12,8,.10), rgba(10,7,6,.60))`;
+  logos.forEach((src, i) => {
+    const [x, y] = spots[i];
+    cam.insertAdjacentHTML("beforeend", `<div class="lg-sh" id="lg-s${i}" style="left:${x - 130}px;top:${y + half + 30}px"></div>`);
+    let h = `<div class="lg-mk" id="lg-m${i}" style="left:${x - half}px;top:${y - half}px;width:${size}px;height:${size}px">`;
+    // extruded: 18 copies in depth, the inner ones darker so the edge reads as thickness
+    // a colour given for this mark: its shape is used as a mask, filled with that colour (a black file becomes visible)
+    const col = (String(P.colors || "").split("|")[i] || "").trim();
+    for (let k = 17; k >= 0; k--) {
+      const z = `transform:translateZ(${-k * 2.2}px);`, edge = k !== 0 && k !== 17;
+      h += col
+        ? `<i style="${z}-webkit-mask-image:url('${A.esc(src)}');mask-image:url('${A.esc(src)}');background:${edge ? `color-mix(in srgb, ${A.esc(col)} 58%, #000)` : A.esc(col)}"></i>`
+        : `<img src="${A.esc(src)}" style="${z}${edge ? "filter:brightness(0.55);" : ""}">`;
+    }
+    cam.insertAdjacentHTML("beforeend", h + "</div>");
+  });
+
+  tl.fromTo("#lg-shade", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: true }, 0);
+  logos.forEach((_, i) => {
+    const dir = spots[i][0] >= Z.cx ? 1 : -1, at = 0.05 + i * 0.12, bob = Math.max(1, Math.floor((L - 0.3) / 1.2));
+    // flies in from deep behind and lands on a long tail, then turns slowly while it floats
+    tl.fromTo(`#lg-m${i}`, { z: -900, opacity: 0, rotationY: -120 * dir, rotationX: 14 },
+              { z: 0, opacity: 1, rotationY: 0, rotationX: 8, duration: 0.9, ease: "expo.out", immediateRender: true }, at);
+    tl.to(`#lg-m${i}`, { rotationY: 300 * dir, duration: Math.max(1, L - 1.3), ease: "sine.inOut" }, at + 0.9);
+    tl.fromTo(`#lg-m${i}`, { y: i % 2 ? -16 : 18 }, { y: i % 2 ? 18 : -20, duration: (L - 0.3) / bob, ease: "sine.inOut", yoyo: true, repeat: bob - 1, immediateRender: true }, 0.05);
+    tl.fromTo(`#lg-s${i}`, { opacity: 0, scaleX: 0.6 }, { opacity: 1, scaleX: 1, duration: 0.8, ease: "expo.out", immediateRender: true }, at + 0.2);
+    // back into the depth they came from
+    tl.to(`#lg-m${i}`, { z: -700, opacity: 0, duration: 0.32, ease: "power3.in" }, L - 0.36);
+  });
+  tl.to(["#lg-shade", ".lg-sh"], { opacity: 0, duration: 0.3, ease: "power2.in" }, L - 0.32);
+};
+</script>

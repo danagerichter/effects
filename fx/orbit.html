@@ -1,0 +1,65 @@
+<!--fx
+{"id": "orbit", "order": 3, "name": "רילס במעגל",
+ "what": "כרטיסי רילס מסתובבים סביב הראש בתלת מימד: מאחורייך למעלה, לפנייך רק למטה, אף פעם לא על הפנים",
+ "params": {
+   "images": {"default": "", "help": "תיקייה עם תמונות (קאברים של הרילס שלך). ריק = כרטיסים עם המילים מ-text"},
+   "text":   {"default": "טיפ 1|טיפ 2|טיפ 3|טיפ 4|טיפ 5|טיפ 6|טיפ 7|טיפ 8", "help": "כשאין תמונות: מה כתוב על כל כרטיס, עם |"},
+   "count":  {"default": "9", "help": "כמה כרטיסים, 4 עד 10"},
+   "turns":  {"default": "0.55", "help": "כמה סיבובים לאורך האפקט"}
+ },
+ "files": {"images": "folder"},
+ "behind": true, "still": 0.6}
+-->
+<style>
+  /* each ring is its own stacking context: the cards' depth order stays inside it and never climbs over the cutout */
+  .ob-ring { position: absolute; inset: 0; isolation: isolate; }
+  .ob-c { position: absolute; left: 0; top: 0; width: 170px; height: 302px; border-radius: 20px; overflow: hidden;
+          box-shadow: 0 12px 28px rgba(0,0,0,.32), inset 0 0 0 2px rgba(255,255,255,.55); background: #222; }
+  .ob-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ob-t { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;
+          color: #fff; font: 800 34px/1.05 Heebo; letter-spacing: -0.01em; }
+</style>
+
+<template id="back"><div id="ob-b" class="ob-ring"></div></template>
+<template id="front"><div id="ob-f" class="ob-ring"></div></template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s);
+  const imgs = String(P.images || "").includes("assets/") ? A.list(P.images) : [];
+  const words = A.list(P.text);
+  const n = Math.max(4, Math.min(10, parseInt(P.count) || 9));
+  const tones = ["#a51e36", "#1f3a5f", "#2f5d50", "#8a5a2b", "#4b2e6b", "#b4532f", "#2c4a7a", "#6b2737", "#3e6b48", "#7a3b1f"];
+  const card = (i) => imgs.length
+    ? `<img src="${A.esc(imgs[i % imgs.length])}">`
+    : `<div class="ob-t" style="background:linear-gradient(160deg, ${tones[i % 10]}, color-mix(in srgb, ${tones[i % 10]} 55%, #000))">${A.esc(words[i % Math.max(1, words.length)] || "")}</div>`;
+  for (let i = 0; i < n; i++) for (const w of ["b", "f"]) $("#ob-" + w).insertAdjacentHTML("beforeend", `<div class="ob-c" id="ob-${w}${i}">${card(i)}</div>`);
+
+  // a tilted ring round the head: the back half rises above the hair (seen over the room), the front half runs
+  // under the chin; kept inside the safe zone, so on a narrow side the ring shifts a little instead of being cut
+  const CW = 170, CH = 302, kTop = 0.72;
+  const RX = 340, CX = Math.min(Math.max(Z.cx, A.SAFE.x0 + CW / 2 + RX + 4), A.SAFE.x1 - CW / 2 - RX - 4);
+  const CY = (Z.brow + Z.chin) / 2;
+  const RY = Math.max(200, Math.min(440, CY - A.SAFE.y0 - (CH * kTop) / 2 - 12, A.SAFE.y1 - CY - CH / 2 - 12));
+  const fx0 = F.agg.faceX0, fx1 = F.agg.faceX1, fy0 = F.agg.faceY0, fy1 = Z.chin;
+  const C = [...Array(n)].map((_, i) => ({ a0: (i / n) * Math.PI * 2 + 0.3, b: $("#ob-b" + i), f: $("#ob-f" + i) }));
+  const st = { t: 0, on: 0 }, turns = parseFloat(P.turns) || 0.55;
+  const place = () => C.forEach((c) => {
+    const a = c.a0 + st.t * Math.PI * 2, z = Math.sin(a);
+    const k = kTop + (1 - kTop) * (z + 1) / 2, x = CX + RX * Math.cos(a), y = CY + RY * Math.sin(a);
+    const w = CW * k, h = CH * k;
+    // in front only where the card's box stays off the face; elsewhere it passes behind her
+    const offFace = x + w / 2 < fx0 || x - w / 2 > fx1 || y - h / 2 > fy1 + 20 || y + h / 2 < fy0;
+    const front = z > 0.05 && offFace;
+    const css = `translate(${x - CW / 2}px, ${y - CH / 2}px) scale(${k}) rotateY(${(-Math.cos(a) * 22).toFixed(1)}deg)`;
+    c.b.style.transform = css; c.f.style.transform = css;
+    const o = st.on * (0.55 + 0.45 * (z + 1) / 2);
+    c.b.style.opacity = front ? 0 : o; c.f.style.opacity = front ? st.on : 0;
+    c.b.style.zIndex = c.f.style.zIndex = String(Math.round((z + 1) * 50));
+  });
+  tl.fromTo(st, { t: 0 }, { t: turns, duration: L, ease: "power1.inOut", onUpdate: place, immediateRender: true }, 0);
+  tl.fromTo(st, { on: 0 }, { on: 1, duration: 0.45, ease: "power2.out", onUpdate: place, immediateRender: true }, 0.05);
+  tl.to(st, { on: 0, duration: 0.28, ease: "power2.in", onUpdate: place }, L - 0.3);
+  place();
+};
+</script>

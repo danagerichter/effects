@@ -1,0 +1,58 @@
+<!--fx
+{"id": "before-after", "order": 34, "name": "לפני ואחרי",
+ "what": "כרטיס מתחת לסנטר עם שני פסים: הפס של 'לפני' ארוך ואפור, הפס של 'אחרי' קצר וירוק",
+ "params": {
+   "text":   {"default": "הצעת מחיר ללקוח", "help": "על מה ההשוואה (אפשר ריק)"},
+   "before": {"default": "שעתיים", "help": "הערך של לפני"},
+   "after":  {"default": "5 דקות", "help": "הערך של אחרי"},
+   "ratio":  {"default": "0.25", "help": "כמה ארוך הפס של אחרי ביחס ללפני, 0.05 עד 1"},
+   "labels": {"default": "לפני|אחרי", "help": "שמות השורות, עם |"}
+ },
+ "behind": false, "still": 0.8}
+-->
+<style>
+  #vs-card { padding: 30px 40px 36px; }
+  #vs-title { font: 700 36px/1.2 Heebo; margin-bottom: 20px; white-space: nowrap; }
+  .vs-row { display: flex; align-items: center; gap: 20px; height: 64px; }
+  .vs-row + .vs-row { margin-top: 18px; }
+  .vs-lab { width: 84px; flex: none; font: 600 32px/1 Heebo; color: var(--muted); }
+  .vs-track { flex: 1; height: 44px; position: relative; }
+  .vs-bar { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 22px; transform-origin: 100% 50%; }
+  #vs-b1 { background: #cfcbc3; width: 100%; }
+  #vs-b2 { background: var(--ok); }
+  .vs-val { width: 160px; flex: none; text-align: left; font: 800 42px/1 Heebo; letter-spacing: -0.01em; white-space: nowrap; }
+  #vs-v1 { color: var(--muted); font-weight: 700; }
+  #vs-v2 { color: var(--ok); }
+</style>
+
+<template id="front">
+  <div id="vs-card" class="fx-card">
+    <div id="vs-title">{{text}}</div>
+    <div class="vs-row"><div class="vs-lab" id="vs-l1"></div><div class="vs-track"><div class="vs-bar" id="vs-b1"></div></div><div class="vs-val" id="vs-v1">{{before}}</div></div>
+    <div class="vs-row"><div class="vs-lab" id="vs-l2"></div><div class="vs-track"><div class="vs-bar" id="vs-b2"></div></div><div class="vs-val" id="vs-v2">{{after}}</div></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), card = $("#vs-card");
+  const labs = A.list(P.labels);
+  $("#vs-l1").textContent = labs[0] || ""; $("#vs-l2").textContent = labs[1] || "";
+  if (!String(P.text).trim()) $("#vs-title").remove();
+  const r = Math.max(0.1, Math.min(1, parseFloat(P.ratio) || 0.25));
+  $("#vs-b2").style.width = r * 100 + "%";
+  const w = 800;
+  card.style.width = w + "px";
+  A.fit($("#vs-v1"), 160, 24); A.fit($("#vs-v2"), 160, 24);
+  const h = card.scrollHeight;
+  A.place(card, A.centreX(A.CX, w), Math.min(Z.below.y0, A.SAFE.y1 - h), w, h);
+
+  A.go(tl, card, { y: 70, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  // "before" draws the long way, then "after" stops short: the gap is the point
+  tl.fromTo("#vs-b1", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut", immediateRender: true }, 0.3);
+  A.go(tl, "#vs-v1", { opacity: 0, x: 12 }, { opacity: 1, x: 0 }, 0.78, A.SPR.ui);
+  A.go(tl, "#vs-b2", { scaleX: 0 }, { scaleX: 1 }, 1.0, A.SPR.land);
+  A.go(tl, "#vs-v2", { opacity: 0, scale: 1.18, filter: "blur(6px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }, 1.18, A.SPR.land);
+  A.leave(tl, card, L - 0.3, { y: 50 });
+};
+</script>

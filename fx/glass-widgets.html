@@ -1,0 +1,104 @@
+<!--fx
+{"id": "glass-widgets", "order": 1, "name": "ווידג׳טים מזכוכית",
+ "what": "ווידג׳טים מזכוכית חלבית נפתחים משני צדי הראש: מספר שעולה, גרף קטן, התקדמות, טבעת אחוזים, תזכורת ושם, ותווית מתחת לסנטר",
+ "params": {
+   "number":   {"default": "12|לקוחות חדשים", "help": "המספר הגדול והשורה שלו, עם |"},
+   "chart":    {"default": "הכנסות", "help": "הכותרת של הגרף הקטן"},
+   "progress": {"default": "הצעת מחיר|72", "help": "שם המשימה ואחוז, עם |"},
+   "ring":     {"default": "96%|מרוצים", "help": "האחוז בטבעת והמילה מתחתיו, עם |"},
+   "note":     {"default": "יום ג׳ 14:00|שיחה עם לקוח", "help": "תזכורת: שורה עליונה ושורה תחתונה, עם |"},
+   "name":     {"default": "דנה", "help": "השם בכרטיס הקטן"},
+   "pill":     {"default": "נערך עם Claude", "help": "התווית מתחת לסנטר (ריק = בלי)"}
+ },
+ "behind": false, "still": 0.75}
+-->
+<style>
+  .gw { position: absolute; border-radius: 34px; padding: 22px 24px; color: #fff; overflow: hidden;
+        background: rgba(28, 28, 34, 0.34); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.22); }
+  .gw-k { font: 600 24px/1.2 Heebo; color: rgba(255,255,255,.78); white-space: nowrap; }
+  .gw-big { font: 800 92px/1 Heebo; letter-spacing: -0.03em; margin-top: 4px; }
+  .gw-sub { font: 500 26px/1.2 Heebo; color: rgba(255,255,255,.85); margin-top: 6px; white-space: nowrap; }
+  #gw-bars { display: flex; align-items: flex-end; gap: 7px; height: 96px; margin-top: 14px; direction: ltr; }
+  #gw-bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: rgba(255,255,255,.55); transform-origin: 50% 100%; }
+  #gw-bars i.hi { background: #fff; }
+  #gw-pbar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.22); margin-top: 14px; overflow: hidden; }
+  #gw-pfill { height: 100%; background: #fff; border-radius: 6px; transform-origin: 100% 50%; }
+  #gw-pnum { font: 700 26px/1 Heebo; margin-top: 10px; direction: ltr; text-align: right; }
+  #gw-ring { position: relative; width: 132px; height: 132px; margin: 4px auto 0; }
+  #gw-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  #gw-rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 38px/1 Heebo; direction: ltr; }
+  #gw-who { display: flex; align-items: center; gap: 14px; }
+  #gw-av { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.85); color: #222; flex: none;
+           display: flex; align-items: center; justify-content: center; font: 800 30px/1 Heebo; }
+  #gw-name { font: 700 30px/1.1 Heebo; white-space: nowrap; }
+  #gw-pill { position: absolute; height: 76px; border-radius: 38px; padding: 0 34px; display: flex; align-items: center; justify-content: center;
+             background: rgba(28,28,34,.42); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: #fff;
+             box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.14); font: 600 32px/1 Heebo; white-space: nowrap; }
+</style>
+
+<template id="front">
+  <div class="gw" id="gw-num"><div class="gw-k">{{name}}</div><div class="gw-big ltr num" id="gw-n"></div><div class="gw-sub" id="gw-nl"></div></div>
+  <div class="gw" id="gw-chart"><div class="gw-k">{{chart}}</div><div id="gw-bars"></div></div>
+  <div class="gw" id="gw-note"><div class="gw-k" id="gw-n1"></div><div class="gw-sub" id="gw-n2" style="font-weight:700"></div></div>
+  <div class="gw" id="gw-prog"><div class="gw-k" id="gw-pt"></div><div id="gw-pbar"><div id="gw-pfill"></div></div><div id="gw-pnum">0%</div></div>
+  <div class="gw" id="gw-ringw"><div id="gw-ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="12"/><circle id="gw-arc" cx="66" cy="66" r="56" fill="none" stroke="#7fd6a8" stroke-width="12" stroke-linecap="round"/></svg><div id="gw-rnum"></div></div><div class="gw-sub" id="gw-rl" style="text-align:center"></div></div>
+  <div class="gw" id="gw-prof"><div id="gw-who"><div id="gw-av"></div><div id="gw-name">{{name}}</div></div></div>
+  <div id="gw-pill">{{pill}}</div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s);
+  const [nBig, nLab] = A.list(P.number), [pT, pV] = A.list(P.progress), [rV, rL] = A.list(P.ring), [no1, no2] = A.list(P.note);
+  $("#gw-nl").textContent = nLab || ""; $("#gw-pt").textContent = pT || ""; $("#gw-rl").textContent = rL || "";
+  $("#gw-n1").textContent = no1 || ""; $("#gw-n2").textContent = no2 || "";
+  $("#gw-av").textContent = [...String(P.name).trim()][0] || "";
+  const hs = [0.42, 0.55, 0.5, 0.7, 0.62, 0.88, 1];
+  hs.forEach((h, i) => $("#gw-bars").insertAdjacentHTML("beforeend", `<i id="gw-b${i}" class="${i === hs.length - 1 ? "hi" : ""}" style="height:${h * 100}%"></i>`));
+
+  // two columns beside the face, never over it: as wide as the room each side allows
+  const gap = 18, top = A.SAFE.y0 + 20;
+  const colL = { x0: A.SAFE.x0 + 6, x1: F.agg.faceX0 - 30 }, colR = { x0: F.agg.faceX1 + 30, x1: A.SAFE.x1 - 6 };
+  const wide = colL.x1 - colL.x0 >= colR.x1 - colR.x0 ? colL : colR, narrow = wide === colL ? colR : colL;
+  const stack = (col, items, y0) => {
+    // tiles hug the face side of their column; a column narrower than 150 px is not used
+    const w = Math.max(150, Math.min(300, col.x1 - col.x0)), x = col === colL ? col.x1 - w : col.x0;
+    let y = y0;
+    items.forEach(([id, h]) => { A.place($(id), x, y, w, h); y += h + gap; });
+    return y;
+  };
+  const one = [["#gw-num", 214], ["#gw-chart", 200], ["#gw-note", 132]], two = [["#gw-prog", 140], ["#gw-ringw", 228], ["#gw-prof", 110]];
+  if (narrow.x1 - narrow.x0 >= 150) { stack(wide, one, top); stack(narrow, two, top); }
+  else stack(wide, two, stack(wide, one, top));
+  $("#gw-n").textContent = nBig || "";
+  document.querySelectorAll(".gw .gw-k, .gw .gw-sub, #gw-name").forEach((e) => A.fit(e, e.parentElement.clientWidth - 48 - (e.id === "gw-name" ? 78 : 0), 18));
+  A.fit($("#gw-n"), $("#gw-num").clientWidth - 48, 40);
+  const pill = $("#gw-pill");
+  if (String(P.pill).trim()) {
+    A.fit(pill, 760, 22);
+    const pw = Math.min(800, pill.offsetWidth + 2);
+    A.place(pill, A.centreX(A.CX, pw), Math.min(Z.below.y0 + 40, A.SAFE.y1 - 76), pw, 76);
+  } else pill.remove();
+
+  // the widgets open from the head outward, one after another; then each one does its job
+  const order = ["#gw-prog", "#gw-num", "#gw-ringw", "#gw-chart", "#gw-prof", "#gw-note"];
+  order.forEach((id, i) => {
+    const el = $(id), fromX = el.offsetLeft + el.offsetWidth / 2 < Z.cx ? 40 : -40;
+    A.go(tl, el, { opacity: 0, scale: 0.86, x: fromX, filter: "blur(12px)" }, { opacity: 1, scale: 1, x: 0, filter: "blur(0px)" }, 0.05 + i * 0.07, A.SPR.ui);
+  });
+  A.count(tl, $("#gw-n"), "0", nBig || "0", 0.25, 1.1);
+  hs.forEach((_, i) => A.go(tl, "#gw-b" + i, { scaleY: 0 }, { scaleY: 1 }, 0.45 + i * 0.05, A.SPR.ui));
+  const pv = Math.max(0, Math.min(100, parseFloat(pV) || 0));
+  tl.fromTo("#gw-pfill", { scaleX: 0 }, { scaleX: pv / 100, duration: 1.2, ease: "power3.out", immediateRender: true }, 0.3);
+  A.count(tl, $("#gw-pnum"), "0%", pv + "%", 0.3, 1.2);
+  const C = 2 * Math.PI * 56, rv = Math.max(0, Math.min(100, parseFloat(rV) || 0));
+  $("#gw-arc").setAttribute("stroke-dasharray", C);
+  tl.fromTo("#gw-arc", { attr: { "stroke-dashoffset": C } }, { attr: { "stroke-dashoffset": C * (1 - rv / 100) }, duration: 1.2, ease: "power3.out", immediateRender: true }, 0.35);
+  A.count(tl, $("#gw-rnum"), "0%", rV || "0%", 0.35, 1.2);
+  if ($("#gw-pill")) A.go(tl, "#gw-pill", { opacity: 0, y: 30, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)" }, 0.5, A.SPR.ui);
+  // they fold back toward the head, faster than they came
+  [...order].reverse().forEach((id, i) => tl.to(id, { opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.22, ease: "power3.in" }, L - 0.36 + i * 0.02));
+  if ($("#gw-pill")) tl.to("#gw-pill", { opacity: 0, y: 24, duration: 0.22, ease: "power3.in" }, L - 0.3);
+};
+</script>

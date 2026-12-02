@@ -1,0 +1,67 @@
+<!--fx
+{"id": "counter", "order": 31, "name": "מונה",
+ "what": "מספר ענק מאחורי הראש, הספרות מתגלגלות כמו מונה עד המספר, ושורה קטנה מעליו",
+ "params": {
+   "to":   {"default": "₪12,400", "help": "המספר, אפשר עם ₪, % או פסיקים"},
+   "text": {"default": "הכנסה החודש", "help": "השורה הקטנה מעל המספר"}
+ },
+ "behind": true, "still": 0.75}
+-->
+<style>
+  #ct-box { position: absolute; display: flex; flex-direction: column; align-items: center; }
+  #ct-label { font: 600 48px/1.2 Heebo; white-space: nowrap; letter-spacing: -0.005em; }
+  #ct-num { display: flex; direction: ltr; align-items: flex-start; font-weight: 800; line-height: 1; letter-spacing: -0.03em; margin-top: 6px; }
+  .ct-col { display: inline-block; height: 1em; overflow: hidden;
+            -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%); }
+  .ct-strip { display: flex; flex-direction: column; }
+  .ct-strip span, .ct-ch { display: block; height: 1em; line-height: 1; }
+  .ct-ch { display: inline-block; }
+</style>
+
+<template id="back">
+  <div id="ct-box" class="fx-onvideo">
+    <div id="ct-label">{{text}}</div>
+    <div id="ct-num" class="num"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), box = document.querySelector("#ct-box"), num = document.querySelector("#ct-num");
+  const chars = [...String(P.to)];
+  // one rolling column per digit, a still glyph for anything else
+  const cols = [];
+  for (const c of chars) {
+    if (/\d/.test(c)) {
+      const col = document.createElement("span"); col.className = "ct-col";
+      const st = document.createElement("span"); st.className = "ct-strip";
+      for (let k = 0; k < 30; k++) { const s = document.createElement("span"); s.textContent = k % 10; st.appendChild(s); }
+      col.appendChild(st); num.appendChild(col); cols.push({ st, d: +c });
+    } else {
+      const s = document.createElement("span"); s.className = "ct-ch"; s.textContent = c; num.appendChild(s);
+    }
+  }
+  // size: as big as fits the width, and low enough that the head covers at most a quarter of it (EDIT.md)
+  const labelH = 64, top0 = A.SAFE.y0 + 12;
+  let fs = Math.min(300, (Z.headTop - top0 - labelH) / 0.75);
+  num.style.fontSize = fs + "px";
+  fs = A.fit(num, 860, 90);
+  A.fit(document.querySelector("#ct-label"), 860, 28);
+  const ink = A.ink(String(P.to).replace(/[^\d]/g, "") || "0", `800 ${fs}px Heebo`, fs), gh = ink.bottom - ink.top;
+  const h = labelH + 6 + fs, y = Math.max(top0, Z.headTop + 0.25 * gh - ink.bottom - labelH - 6);
+  const w = Math.max(num.scrollWidth, document.querySelector("#ct-label").scrollWidth) + 10;
+  const x = A.centreX(Z.cx, w);
+  A.place(box, x, y, w, h);
+
+  // the number jumps in behind the head (blur, 1.15 -> 1), then the digits roll, left settling first
+  A.go(tl, box, { scale: 1.15, opacity: 0, filter: "blur(12px)" }, { scale: 1, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  const n = cols.length;
+  cols.forEach((c, i) => {
+    const spins = i >= n - 2 ? 2 : 1, idx = spins * 10 + c.d;
+    const s = A.spring(1, 0.7 + 0.12 * i);
+    tl.fromTo(c.st, { y: 0 }, { y: -idx * fs, duration: s.dur, ease: s.ease, immediateRender: true }, 0.12);
+  });
+  A.leave(tl, box, L - 0.28, { scale: 0.96 });
+};
+</script>

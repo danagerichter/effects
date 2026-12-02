@@ -1,0 +1,74 @@
+<!--fx
+{"id": "words-wall", "order": 21, "name": "כיתוב על הקיר",
+ "what": "מילים ענקיות על הקיר מאחורייך, כאילו הן חלק מהחדר: אותיות עם צל (או צבועות על הקיר, או אור של מקרן), והראש שלך לפניהן",
+ "params": {
+   "text":  {"default": "פשוט", "help": "מילה אחת או שתיים על הקיר"},
+   "look":  {"default": "letters", "help": "paint (צבע על הקיר), letters (אותיות שעומדות על הקיר עם צל), light (אור של מקרן)"},
+   "color": {"default": "#8c1d2f", "help": "הצבע ב-paint"}
+ },
+ "behind": true, "still": 0.75}
+-->
+<style>
+  #wl-box { position: absolute; }
+  .wl-t { position: absolute; left: 0; top: 0; width: 100%; text-align: center; white-space: nowrap;
+          font-weight: 900; line-height: 1; letter-spacing: -0.035em; }
+  /* paint: the wall's own light and texture show through the colour */
+  #wl-box.paint .wl-body { mix-blend-mode: multiply; opacity: .93; filter: blur(0.8px); }
+  /* light: a projector on the wall, brighter where the wall is, no glow around it */
+  #wl-box.light .wl-body { color: #fff7e8; mix-blend-mode: overlay; filter: blur(0.6px); }
+  #wl-box.light .wl-spill { color: #fff7e8; mix-blend-mode: screen; opacity: .6; filter: blur(1px); }
+  /* letters: cream letters standing a little off the wall, casting a soft shadow on it */
+  #wl-box.letters .wl-body { color: var(--cream); filter: blur(0.5px); }
+  #wl-box.letters .wl-shade { color: rgba(35, 24, 16, .5); mix-blend-mode: multiply; transform: translate(16px, 22px); filter: blur(9px); }
+</style>
+
+<template id="back">
+  <div id="wl-box">
+    <div class="wl-t wl-shade">{{text}}</div>
+    <div class="wl-t wl-lit">{{text}}</div>
+    <div class="wl-t wl-spill">{{text}}</div>
+    <div class="wl-t wl-body">{{text}}</div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), box = $("#wl-box");
+  const look = ["paint", "light", "letters"].includes(P.look) ? P.look : "letters";
+  box.classList.add(look);
+  document.querySelectorAll(".wl-t").forEach((t) => { if (look === "paint") t.style.color = P.color; });
+  for (const c of { paint: [".wl-shade", ".wl-lit", ".wl-spill"], light: [".wl-shade", ".wl-lit"], letters: [".wl-lit", ".wl-spill"] }[look]) $(c).remove();
+  const body = $(".wl-body");
+  // as big as the safe zone allows; the head hides about a quarter of the letters' height (EDIT.md)
+  const font = (px) => `900 ${px}px Heebo`;
+  let fs = 420;
+  while (fs > 90) {
+    const k = A.ink(P.text, font(fs), fs), gh = k.bottom - k.top;
+    const y = Z.headTop + 0.28 * gh - k.bottom;                       // line box top
+    if (k.width <= 860 && y + k.top >= A.SAFE.y0 + 12) break;
+    fs -= 4;
+  }
+  const k = A.ink(P.text, font(fs), fs), gh = k.bottom - k.top;
+  document.querySelectorAll(".wl-t").forEach((t) => { t.style.fontSize = fs + "px"; t.style.lineHeight = "1"; });
+  const w = Math.min(900, k.width + 60), h = fs;
+  const y = Z.headTop + 0.28 * gh - k.bottom;
+  Object.assign(box.style, { left: A.centreX(A.CX, w) + "px", top: y + "px", width: w + "px", height: h + "px" });
+
+  // each layer is animated on its own so its blend mode still reaches the wall (no group around them)
+  const L8 = [...document.querySelectorAll(".wl-t")];
+  if (look === "paint") {
+    // a roller paints it from the right, the way the words read
+    tl.fromTo(L8, { clipPath: "inset(-10% 0% -10% 100%)" }, { clipPath: "inset(-10% 0% -10% 0%)", duration: 0.7, ease: "power2.inOut", immediateRender: true }, 0);
+  } else if (look === "light") {
+    // the projector comes on and pulls focus
+    const base = L8.map((e) => ({ o: parseFloat(getComputedStyle(e).opacity), f: getComputedStyle(e).filter }));
+    L8.forEach((e, i) => tl.fromTo(e, { opacity: 0, filter: "blur(22px)" }, { opacity: base[i].o, filter: base[i].f, duration: 0.55, ease: "power3.out", immediateRender: true }, 0));
+  } else {
+    // the letters are set on the wall: down a little, shadow landing with them
+    const sh = document.querySelector(".wl-shade"), bd = body;
+    A.go(tl, bd, { y: -40, opacity: 0 }, { y: 0, opacity: 1 }, 0, A.SPR.land);
+    tl.fromTo(sh, { opacity: 0, x: 40, y: 60 }, { opacity: 1, x: 16, y: 22, duration: A.SPR.land.dur, ease: A.SPR.land.ease, immediateRender: true }, 0);
+  }
+  tl.to(L8, { opacity: 0, duration: 0.28, ease: "power3.in" }, L - 0.3);
+};
+</script>

@@ -1,0 +1,46 @@
+<!--fx
+{"id": "words-behind", "order": 6, "name": "מילים מאחורייך", "aliases": ["מילים גדולות מאחורייך", "מילים מאחוריי"],
+ "what": "החדר מחשיך ושתי שורות של מילים ענקיות נוחתות אחת אחרי השנייה מאחורייך, מילה אחת בצבע",
+ "params": {
+   "text":  {"default": "בלי *קוד.*|בלי *מתכנת.*", "help": "שתי שורות עם |; מילה בין כוכביות *כך* תהיה בצבע"},
+   "color": {"default": "#e07a5a", "help": "צבע המילה המודגשת"}
+ },
+ "behind": true, "fullframe": true, "still": 0.7}
+-->
+<style>
+  #wb-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,12,9,.80), rgba(26,14,10,.70)); }
+  #wb-words { position: absolute; left: 0; right: 0; transform-origin: 50% 30%; }
+  .wb-l { font: 900 200px/0.92 Heebo; white-space: nowrap; text-align: center; color: #f3ece4; letter-spacing: -0.03em; }
+</style>
+
+<template id="back">
+  <div id="wb-shade"></div>
+  <div id="wb-words"></div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), box = $("#wb-words");
+  const lines = A.list(P.text).slice(0, 3);
+  lines.forEach((l, i) => box.insertAdjacentHTML("beforeend",
+    `<div class="wb-l" id="wb-l${i}">${A.esc(l).replace(/\*([^*]+)\*/g, `<span style="color:${A.esc(P.color)}">$1</span>`)}</div>`));
+  // as big as fits the safe width; the first line sits above her head, the next tucks behind her hair
+  let fs = 220;
+  const all = [...document.querySelectorAll(".wb-l")];
+  all.forEach((e) => (e.style.fontSize = fs + "px"));
+  all.forEach((e) => { fs = Math.min(fs, A.fit(e, 880, 80)); });
+  all.forEach((e) => (e.style.fontSize = fs + "px"));
+  const k = A.ink("א", `900 ${fs}px Heebo`, fs);
+  box.style.top = A.SAFE.y0 + 12 - k.top * 0.92 + "px";
+
+  tl.fromTo("#wb-shade", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: true }, 0);
+  all.forEach((e, i) => {
+    // each line slams in: big and soft to its size, a beat after the one before
+    tl.fromTo(e, { opacity: 0, scale: 1.35, filter: "blur(10px)" },
+              { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.35, ease: "expo.out", immediateRender: true }, 0.2 + i * 0.3);
+  });
+  tl.fromTo(box, { scale: 1 }, { scale: 1.05, duration: Math.max(0.5, L - 1.2), ease: "sine.inOut", immediateRender: true }, 0.85);
+  tl.to(box, { opacity: 0, filter: "blur(10px)", duration: 0.26, ease: "power3.in" }, L - 0.3);
+  tl.to("#wb-shade", { opacity: 0, duration: 0.3, ease: "power2.in" }, L - 0.3);
+};
+</script>

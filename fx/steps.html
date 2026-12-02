@@ -1,0 +1,62 @@
+<!--fx
+{"id": "steps", "order": 35, "name": "צעדים",
+ "what": "פס כהה מעל הראש עם 2 עד 4 צעדים ממוספרים, שנדלקים אחד אחרי השני עם קו שמתמלא",
+ "params": {
+   "text":  {"default": "מעלים קובץ|כותבים בקשה|מקבלים תוצאה", "help": "הצעדים עם |, 2 עד 4, עד 3 מילים בכל אחד"},
+   "ticks": {"default": "", "help": "מתי כל צעד נדלק, בשניות מתחילת האפקט עם | (ריק = בשווה)"}
+ },
+ "behind": false, "still": 0.85}
+-->
+<style>
+  #st-band { padding: 26px 30px 24px; }
+  #st-row { position: relative; display: flex; justify-content: space-between; }
+  .st-step { position: relative; display: flex; flex-direction: column; align-items: center; z-index: 1; }
+  .st-dot { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font: 800 32px/1 Heebo; color: #fff; border: 3px solid rgba(255,255,255,.4); background: rgba(16,17,22,.92); }
+  .st-dot.on { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .st-lab { margin-top: 14px; font: 600 32px/1.15 Heebo; color: #fff; white-space: nowrap; text-align: center; }
+  #st-line, #st-fill { position: absolute; top: 31px; height: 4px; border-radius: 2px; }
+  #st-line { background: rgba(255,255,255,.22); }
+  #st-fill { background: var(--cream); transform-origin: 100% 50%; }
+</style>
+
+<template id="front">
+  <div id="st-band" class="fx-glass"><div id="st-row"><div id="st-line"></div><div id="st-fill"></div></div></div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), band = $("#st-band"), row = $("#st-row");
+  const items = A.list(P.text).slice(0, 4);
+  const n = items.length;
+  items.forEach((t, i) => row.insertAdjacentHTML("beforeend",
+    `<div class="st-step"><div class="st-dot" id="st-d${i}">${i + 1}</div><div class="st-dot on" id="st-o${i}" style="position:absolute;top:0">${i + 1}</div><div class="st-lab" id="st-l${i}">${A.esc(t)}</div></div>`));
+  const w = 840;
+  band.style.width = w + "px";
+  const colW = (w - 60) / n;
+  document.querySelectorAll(".st-step").forEach((s) => (s.style.width = colW + "px"));
+  document.querySelectorAll(".st-lab").forEach((l) => A.fit(l, colW - 12, 22));
+  const h = band.scrollHeight;
+  // the line runs between the first and last dot centres (right to left)
+  Object.assign($("#st-line").style, { right: colW / 2 + "px", left: colW / 2 + "px" });
+  Object.assign($("#st-fill").style, { right: colW / 2 + "px", left: colW / 2 + "px" });
+  const y = Math.max(A.SAFE.y0, Math.min((Z.above.y0 + Z.above.y1) / 2 - h / 2, Z.above.y1 - h));
+  A.place(band, A.centreX(A.CX, w), y, w, h);
+
+  let ticks = A.list(P.ticks).map(parseFloat).filter((x) => !isNaN(x));
+  if (ticks.length < n) { const a = 0.45, b = Math.max(a + 0.5, L - 0.9); ticks = items.map((_, i) => a + ((b - a) * i) / Math.max(1, n - 1)); }
+
+  A.go(tl, band, { y: -30, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.ui);
+  items.forEach((_, i) => {
+    const at = ticks[i];
+    tl.fromTo(`#st-l${i}`, { opacity: 0.45 }, { opacity: 1, duration: 0.25, immediateRender: true }, at);
+    A.go(tl, `#st-o${i}`, { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1 }, at, A.SPR.land);
+    if (i > 0) {
+      const p0 = (i - 1) / (n - 1), p1 = i / (n - 1);
+      tl.fromTo("#st-fill", { scaleX: p0 }, { scaleX: p1, duration: 0.32, ease: "power2.inOut", immediateRender: false }, at - 0.32);
+    }
+  });
+  tl.set("#st-fill", { scaleX: 0 }, 0);
+  A.leave(tl, band, L - 0.28, { y: -24 });
+};
+</script>

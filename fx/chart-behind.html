@@ -1,0 +1,68 @@
+<!--fx
+{"id": "chart-behind", "order": 4, "name": "גרף מאחורייך", "aliases": ["גרף מאחוריי", "גרף מאחור"],
+ "what": "החדר מחשיך וגרף עמודות גדול עולה מאחורייך, העמודה הכי גבוהה בזהב, והכותרת מעל הראש",
+ "params": {
+   "text":   {"default": "7 הרילס הכי נצפים שלי", "help": "הכותרת מעל הראש"},
+   "word":   {"default": "נצפים", "help": "מילה מהכותרת שתהיה בצבע (אפשר ריק)"},
+   "values": {"default": "81K|35K|33K|32K|29K|14K|14K", "help": "הערכים עם |, 3 עד 8. אפשר K או M"}
+ },
+ "behind": true, "fullframe": true, "still": 0.75}
+-->
+<style>
+  #cb2-shade { position: absolute; inset: 0; background: rgba(14, 10, 8, .72); }
+  .cb2-gl { position: absolute; left: 70px; right: 120px; height: 2px; background: rgba(255,226,210,.14); }
+  .cb2-bar { position: absolute; border-radius: 12px 12px 3px 3px; background: linear-gradient(180deg, #ee8a66, #c4563a); transform-origin: 50% 100%; }
+  .cb2-bar.g { background: linear-gradient(180deg, #ffd98a, #d9a441); }
+  .cb2-val { position: absolute; text-align: center; font: 800 50px/1 Heebo; color: #fff; letter-spacing: -0.02em; direction: ltr; }
+  .cb2-val.g { color: #ffd98a; font-size: 62px; }
+  #cb2-title { position: absolute; left: 70px; right: 130px; text-align: center; font: 800 62px/1.08 Heebo; color: #fff;
+               letter-spacing: -0.02em; text-shadow: 0 4px 18px rgba(0,0,0,.5); }
+  #cb2-title b { color: #f0956f; font-weight: 800; }
+</style>
+
+<template id="back">
+  <div id="cb2-shade"></div>
+  <div id="cb2-chart"></div>
+</template>
+<template id="front">
+  <div id="cb2-title"></div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), chart = $("#cb2-chart");
+  const title = A.esc(P.text), w = String(P.word || "").trim();
+  $("#cb2-title").innerHTML = w && title.includes(A.esc(w)) ? title.replace(A.esc(w), `<b>${A.esc(w)}</b>`) : title;
+  const tEl = $("#cb2-title");
+  A.fit(tEl, 840, 36);
+  tEl.style.top = A.SAFE.y0 + 12 + "px";
+  const tH = tEl.offsetHeight;
+  // the chart stands behind her: grid lines and bars from just under the title down to her shoulders
+  const vals = A.list(P.values).slice(0, 8);
+  const num = (s) => { const m = String(s).replace(/[,₪$]/g, "").match(/([\d.]+)\s*([KkMm]?)/); if (!m) return 0; return parseFloat(m[1]) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1); };
+  const V = vals.map(num), max = Math.max(...V, 1), imax = V.indexOf(max);
+  const TOP = A.SAFE.y0 + 12 + tH + 110, BASE = Math.min(Z.chin + 40, A.SAFE.y1 - 40), HPX = BASE - TOP;
+  [0.25, 0.5, 0.75, 1].forEach((f) => chart.insertAdjacentHTML("beforeend", `<div class="cb2-gl" style="top:${Math.round(BASE - HPX * f)}px"></div>`));
+  const X0 = 80, X1 = 950, n = V.length, step = (X1 - X0) / n, bw = Math.min(96, step * 0.72);
+  V.forEach((v, i) => {
+    // right to left: the first value stands on the right
+    const h = Math.round((v / max) * HPX), cx = X1 - step * (i + 0.5), g = i === imax ? " g" : "";
+    chart.insertAdjacentHTML("beforeend",
+      `<div class="cb2-bar${g}" id="cb2-b${i}" style="left:${cx - bw / 2}px;top:${BASE - h}px;width:${bw}px;height:${h}px"></div>` +
+      `<div class="cb2-val${g}" id="cb2-v${i}" style="left:${cx - 80}px;width:160px;top:${BASE - h - (g ? 78 : 64)}px">${A.esc(vals[i])}</div>`);
+    A.fit($("#cb2-v" + i), Math.max(70, step + 10), 24);
+  });
+
+  tl.fromTo("#cb2-shade", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: true }, 0);
+  tl.fromTo(".cb2-gl", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: true }, 0.15);
+  A.go(tl, tEl, { opacity: 0, y: -24, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)" }, 0.15, A.SPR.ui);
+  V.forEach((_, i) => {
+    const t = 0.25 + i * 0.08;
+    tl.fromTo(`#cb2-b${i}`, { scaleY: 0.02 }, { scaleY: 1, duration: 0.8, ease: "expo.out", immediateRender: true }, t);
+    A.go(tl, `#cb2-v${i}`, { opacity: 0, y: 24 }, { opacity: 1, y: 0 }, t + 0.3, A.SPR.ui);
+  });
+  // the chart sinks back and the room comes back up
+  tl.to(["#cb2-chart", tEl], { opacity: 0, duration: 0.26, ease: "power3.in" }, L - 0.32);
+  tl.to("#cb2-shade", { opacity: 0, duration: 0.3, ease: "power2.in" }, L - 0.3);
+};
+</script>

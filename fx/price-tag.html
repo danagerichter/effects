@@ -1,0 +1,70 @@
+<!--fx
+{"id": "price-tag", "order": 30, "name": "תג מחיר",
+ "what": "תג מחיר מנייר נתלה ליד הראש ומתנדנד, המחיר הישן נמחק והחדש נוחת",
+ "params": {
+   "text": {"default": "בניית אתר", "help": "על מה המחיר"},
+   "from": {"default": "₪4,000", "help": "המחיר הישן, נמחק"},
+   "to":   {"default": "₪0", "help": "המחיר החדש"},
+   "side": {"default": "auto", "help": "auto, left או right"}
+ },
+ "behind": false, "still": 0.7}
+-->
+<style>
+  #pt-swing { position: absolute; transform-origin: 50% 0; filter: drop-shadow(0 14px 26px rgba(0,0,0,.28)); }
+  #pt-string { position: absolute; left: 50%; top: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.85); }
+  #pt-pin { position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+            background: var(--cream); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  #pt-tag { position: absolute; left: 0; background: var(--cream); color: var(--ink);
+            clip-path: polygon(22% 0, 78% 0, 100% 15%, 100% 100%, 0 100%, 0 15%);
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px 30px; text-align: center; }
+  #pt-hole { position: absolute; left: 50%; top: 22px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%;
+             background: rgba(21,23,28,.18); box-shadow: inset 0 2px 3px rgba(0,0,0,.25); }
+  #pt-label { font: 600 32px/1.15 Heebo; color: var(--muted); white-space: nowrap; }
+  #pt-old { position: relative; margin-top: 18px; font: 500 42px/1 Heebo; color: var(--muted); }
+  #pt-strike { position: absolute; left: -8px; right: -8px; top: 50%; height: 5px; margin-top: -2px; border-radius: 3px;
+               background: var(--accent); transform-origin: 100% 50%; }
+  #pt-new { margin-top: 14px; font: 800 104px/0.95 Heebo; color: var(--accent); white-space: nowrap; }
+</style>
+
+<template id="front">
+  <div id="pt-swing">
+    <div id="pt-string"></div>
+    <div id="pt-pin"></div>
+    <div id="pt-tag">
+      <div id="pt-hole"></div>
+      <div id="pt-label">{{text}}</div>
+      <div id="pt-old"><span class="ltr num">{{from}}</span><i id="pt-strike"></i></div>
+      <div id="pt-new" class="ltr num">{{to}}</div>
+    </div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s);
+  const H = 300, STR = 40, PINY = A.SAFE.y0 + 14;
+  // the side with more room beside the face (or the one asked for)
+  const roomL = Z.left.x1 - Z.left.x0, roomR = Z.right.x1 - Z.right.x0;
+  const side = P.side === "left" || P.side === "right" ? P.side : (roomL >= roomR ? "left" : "right");
+  const zone = side === "left" ? Z.left : Z.right, room = zone.x1 - zone.x0;
+  const w = Math.max(170, Math.min(210, room - 24));
+  const amp = Math.max(0, (room - w) / 2 - 6);                       // how far the bottom may swing sideways
+  const deg = Math.min(12, (Math.asin(Math.min(1, amp / (H + STR))) * 180) / Math.PI);
+  const cx = (zone.x0 + zone.x1) / 2;
+  const sw = $("#pt-swing"), tag = $("#pt-tag");
+  Object.assign(sw.style, { left: cx - w / 2 + "px", top: PINY + "px", width: w + "px", height: H + STR + "px" });
+  $("#pt-string").style.height = STR + 14 + "px";
+  Object.assign(tag.style, { top: STR + "px", width: w + "px", height: H + "px" });
+  A.fit($("#pt-new"), w - 28, 48); A.fit($("#pt-label"), w - 28, 22);
+
+  // hangs in and sways to rest (a pendulum is the one place a spring may swing freely)
+  A.go(tl, sw, { rotation: side === "left" ? -deg : deg, y: -18, opacity: 0, filter: "blur(10px)" },
+       { rotation: 0, y: 0, opacity: 1, filter: "blur(0px)" }, 0, A.SPR.swing);
+  // the old price is crossed out, the new one lands
+  tl.fromTo("#pt-strike", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.inOut", immediateRender: true }, 0.6);
+  tl.fromTo("#pt-old", { opacity: 1 }, { opacity: 0.55, duration: 0.3, immediateRender: true }, 0.75);
+  A.go(tl, "#pt-new", { scale: 1.22, opacity: 0, filter: "blur(8px)" }, { scale: 1, opacity: 1, filter: "blur(0px)" }, 0.85, A.SPR.land);
+  // leaves the way it came: up, out of focus
+  A.leave(tl, sw, L - 0.3, { y: -18 });
+};
+</script>

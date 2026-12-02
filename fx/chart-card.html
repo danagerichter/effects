@@ -1,0 +1,97 @@
+<!--fx
+{"id": "chart-card", "order": 20, "name": "גרף עם כרטיס",
+ "what": "את יורדת לכרטיס בחצי התחתון, ומעלייך דף עם כותרת וגרף עמודות שעולות, העמודה הכי גבוהה בזהב",
+ "params": {
+   "text":   {"default": "הכנסות לפי חודש", "help": "הכותרת"},
+   "word":   {"default": "חודש", "help": "מילה מהכותרת שתודגש בצבע (אפשר ריק)"},
+   "values": {"default": "12K|15K|14K|19K|23K|31K", "help": "הערכים עם |, 3 עד 8. אפשר K או M"},
+   "labels": {"default": "יולי|אוג׳|ספט׳|אוק׳|נוב׳|דצמ׳", "help": "שמות העמודות עם |"},
+   "avg":    {"default": "yes", "help": "קו ממוצע מקווקו: yes או no"}
+ },
+ "frame": true, "behind": false, "still": 0.7}
+-->
+<style>
+  #ch-sheet { position: absolute; inset: 0; background-color: #f1ece3;
+              background-image: linear-gradient(rgba(150,130,110,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(150,130,110,.10) 1px, transparent 1px);
+              background-size: 44px 44px; }
+  #ch-title { position: absolute; right: 80px; left: 80px; top: 270px; font: 800 64px/1.1 Heebo; color: #1b1917; letter-spacing: -0.02em; }
+  #ch-title b { color: var(--accent); font-weight: 800; border-bottom: 5px solid var(--accent); }
+  .ch-ax { position: absolute; left: 70px; width: 80px; text-align: left; font: 500 24px Heebo; color: #6f665c; direction: ltr; }
+  .ch-gl { position: absolute; left: 160px; right: 120px; height: 2px; background: rgba(120,100,80,.16); }
+  .ch-bar { position: absolute; border-radius: 12px 12px 3px 3px; background: var(--accent); transform-origin: 50% 100%; }
+  .ch-bar.g { background: #e8b84f; }
+  .ch-val { position: absolute; text-align: center; font: 800 44px/1 Heebo; color: #1b1917; letter-spacing: -0.02em; direction: ltr; }
+  .ch-lab { position: absolute; text-align: center; font: 600 26px/1 Heebo; color: #3b352f; white-space: nowrap; }
+  #ch-avg { position: absolute; left: 160px; right: 120px; height: 0; border-top: 3px dashed #c8432b; transform-origin: 100% 50%; }
+  #ch-avgl { position: absolute; left: 160px; top: 392px; display: flex; align-items: center; gap: 10px; font: 600 26px Heebo; color: #c8432b; }
+  #ch-avgl i { width: 44px; border-top: 3px dashed #c8432b; }
+  #ch-shadow { position: absolute; left: 40px; right: 40px; top: 950px; height: 60px; border-radius: 44px; box-shadow: 0 -14px 40px rgba(60,40,20,.2); }
+</style>
+
+<template id="back">
+  <div id="ch-sheet">
+    <div id="ch-title"></div>
+    <div id="ch-chart"></div>
+  </div>
+  <div id="ch-shadow"></div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const $ = (s) => document.querySelector(s);
+  // title, with one word underlined in the accent colour
+  const title = A.esc(P.text), w = String(P.word || "").trim();
+  $("#ch-title").innerHTML = w && title.includes(A.esc(w)) ? title.replace(A.esc(w), `<b>${A.esc(w)}</b>`) : title;
+  A.fit($("#ch-title"), 900, 40);
+  // the data: "31K" -> 31000; the axis rounds up to a tidy top
+  const vals = A.list(P.values).slice(0, 8), labs = A.list(P.labels);
+  const num = (s) => { const m = String(s).replace(/[,₪$]/g, "").match(/([\d.]+)\s*([KkMm]?)/); if (!m) return 0; return parseFloat(m[1]) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1); };
+  const V = vals.map(num), max = Math.max(...V, 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / mag * 1.15) * mag;
+  const unit = vals[0] && /[Kk]$/.test(vals[0]) ? "K" : vals[0] && /[Mm]$/.test(vals[0]) ? "M" : "";
+  const div = unit === "K" ? 1e3 : unit === "M" ? 1e6 : 1;
+  const BASE = 846, HPX = 400, X0 = 160, X1 = 960, n = V.length, step = (X1 - X0) / n, bw = Math.min(96, step * 0.66);
+  const chart = $("#ch-chart");
+  for (let k = 0; k <= 4; k++) {
+    const y = BASE - (HPX * k) / 4, v = (top * k) / 4 / div;
+    chart.insertAdjacentHTML("beforeend", `<div class="ch-ax" style="top:${y - 16}px">${+v.toFixed(1)}${unit}</div><div class="ch-gl" style="top:${y}px"></div>`);
+  }
+  const imax = V.indexOf(max);
+  V.forEach((v, i) => {
+    // right to left: the first value sits on the right, the way the page reads
+    const h = Math.round((v / top) * HPX), cx = X1 - step * (i + 0.5);
+    chart.insertAdjacentHTML("beforeend",
+      `<div class="ch-bar${i === imax ? " g" : ""}" id="ch-b${i}" style="left:${cx - bw / 2}px;top:${BASE - h}px;width:${bw}px;height:${h}px"></div>` +
+      `<div class="ch-val" id="ch-v${i}" style="left:${cx - 70}px;width:140px;top:${BASE - h - 56}px">${A.esc(vals[i])}</div>` +
+      `<div class="ch-lab" id="ch-l${i}" style="left:${cx - 70}px;width:140px;top:${BASE + 14}px">${A.esc(labs[i] || "")}</div>`);
+    A.fit($("#ch-v" + i), Math.max(60, step - 6), 22);
+  });
+  const avg = V.reduce((a, b) => a + b, 0) / Math.max(1, n), ay = BASE - (avg / top) * HPX;
+  if (String(P.avg).toLowerCase() !== "no") chart.insertAdjacentHTML("beforeend",
+    `<div id="ch-avg" style="top:${ay}px"></div><div id="ch-avgl"><span>ממוצע <span class="ltr">${+(avg / div).toFixed(1)}${unit}</span></span><i></i></div>`);
+
+  // she drops into the bottom card, her face centred in it
+  const k = 1.1, fx = F.agg.cx, fy = (F.agg.brow + F.agg.chinMax) / 2;
+  const vx = Math.min(40, Math.max(-148, 540 - k * fx)), vy = Math.min(960, Math.max(-192, 1330 - k * fy));
+  const card = "inset(960px 40px -60px 40px round 44px)", full = "inset(0px 0px 0px 0px round 0px)";
+  tl.fromTo("#vwrap", { clipPath: full }, { clipPath: card, duration: 0.42, ease: "power3.inOut", immediateRender: false }, 0);
+  tl.fromTo("#vmove", { scale: 1, x: 0, y: 0 }, { scale: k, x: vx, y: vy, duration: 0.42, ease: "power3.inOut", immediateRender: false }, 0);
+  tl.fromTo("#ch-sheet", { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: true }, 0);
+  tl.fromTo("#ch-shadow", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: true }, 0.15);
+  A.go(tl, "#ch-title", { opacity: 0, y: -30 }, { opacity: 1, y: 0 }, 0.17, A.SPR.ui);
+  tl.fromTo(".ch-ax, .ch-gl", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: true }, 0.25);
+  V.forEach((_, i) => {
+    const t = 0.35 + i * 0.06;
+    A.go(tl, "#ch-b" + i, { scaleY: 0 }, { scaleY: 1 }, t, A.spring(1, 0.55));
+    A.go(tl, "#ch-v" + i, { opacity: 0, y: 24 }, { opacity: 1, y: 0 }, t + 0.25, A.SPR.ui);
+    tl.fromTo("#ch-l" + i, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: true }, t + 0.1);
+  });
+  if ($("#ch-avg")) {
+    tl.fromTo("#ch-avg", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out", immediateRender: true }, 0.35 + n * 0.06 + 0.4);
+    tl.fromTo("#ch-avgl", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: true }, 0.35 + n * 0.06 + 0.7);
+  }
+  // back to the full picture the same way it came
+  tl.to("#vwrap", { clipPath: full, duration: 0.4, ease: "power3.inOut" }, L - 0.42);
+  tl.to("#vmove", { scale: 1, x: 0, y: 0, duration: 0.4, ease: "power3.inOut" }, L - 0.42);
+};
+</script>

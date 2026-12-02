@@ -1,0 +1,72 @@
+<!--fx
+{"id": "new-order", "order": 36, "name": "הזמנה חדשה",
+ "what": "גלולה שחורה נפתחת מעל הראש עם הזמנה חדשה, ושוב ושוב: הסכום מתחלף והמונה עולה",
+ "params": {
+   "text":    {"default": "הזמנה חדשה", "help": "הכותרת בגלולה"},
+   "amounts": {"default": "₪350|₪820|₪1,200", "help": "הסכומים של ההזמנות עם |, 1 עד 4"},
+   "sub":     {"default": "עכשיו", "help": "שורה קטנה מתחת לכותרת"}
+ },
+ "behind": false, "still": 0.72}
+-->
+<style>
+  #od-pill { background: #0c0d10; color: #fff; border-radius: 60px; box-shadow: 0 16px 40px rgba(0,0,0,.3);
+             display: flex; align-items: center; gap: 22px; padding: 0 26px 0 34px; }
+  #od-ico { position: relative; width: 72px; height: 72px; border-radius: 50%; background: var(--ok); flex: none;
+            display: flex; align-items: center; justify-content: center; font: 800 36px/1 Heebo; color: #fff; }
+  #od-badge { position: absolute; top: -6px; left: -6px; min-width: 32px; height: 32px; border-radius: 16px; padding: 0 8px;
+              background: #fff; color: #0c0d10; font: 800 20px/32px Heebo; text-align: center; overflow: hidden; }
+  #od-txt { flex: 1; min-width: 0; }
+  #od-title { font: 700 36px/1.15 Heebo; white-space: nowrap; }
+  #od-sub { font: 500 26px/1.2 Heebo; color: rgba(255,255,255,.6); margin-top: 2px; }
+  #od-amts { position: relative; height: 56px; flex: none; overflow: hidden; }
+  .od-amt { position: absolute; left: 0; top: 0; font: 800 50px/56px Heebo; color: var(--ok-light); white-space: nowrap; }
+  .od-n { position: absolute; left: 0; right: 0; top: 0; }
+</style>
+
+<template id="front">
+  <div id="od-pill">
+    <div id="od-ico">₪<div id="od-badge"></div></div>
+    <div id="od-txt"><div id="od-title">{{text}}</div><div id="od-sub">{{sub}}</div></div>
+    <div id="od-amts"></div>
+  </div>
+</template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), pill = $("#od-pill");
+  const amts = A.list(P.amounts).slice(0, 4);
+  const box = $("#od-amts"), badge = $("#od-badge");
+  amts.forEach((a, i) => box.insertAdjacentHTML("beforeend", `<div class="od-amt ltr num" id="od-a${i}">${A.esc(a)}</div>`));
+  amts.forEach((_, i) => badge.insertAdjacentHTML("beforeend", `<div class="od-n" id="od-n${i}">${i + 1}</div>`));
+  const aw = Math.max(...amts.map((_, i) => $("#od-a" + i).scrollWidth)) + 4;
+  box.style.width = aw + "px";
+  const w = 760, h = 124;
+  pill.style.width = w + "px"; pill.style.height = h + "px";
+  A.fit($("#od-title"), w - aw - 72 - 26 - 34 - 44, 24);
+  const y = Math.max(A.SAFE.y0 + 8, Math.min(Z.above.y1 - h, A.SAFE.y0 + 30));
+  A.place(pill, A.centreX(A.CX, w), y, w, h);
+
+  // opens from a small pill in the middle (like the phone's island), the content fades in once it has room
+  const shut = `inset(${h / 2 - 26}px ${w / 2 - 80}px ${h / 2 - 26}px ${w / 2 - 80}px round 26px)`;
+  const open = `inset(0px 0px 0px 0px round 62px)`;
+  tl.fromTo(pill, { clipPath: shut, opacity: 0 }, { clipPath: open, opacity: 1, duration: A.SPR.land.dur, ease: A.SPR.land.ease, immediateRender: true }, 0);
+  A.go(tl, ["#od-ico", "#od-txt"], { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)" }, 0.22, A.SPR.ui);
+  // each order: the new amount rolls up, the badge counts, the pill gives a small nudge
+  const n = amts.length, t0 = 0.3, gap = Math.max(0.55, (L - 1.1 - t0) / Math.max(1, n - 1));
+  amts.forEach((_, i) => {
+    const at = t0 + i * gap;
+    tl.set(`#od-a${i}`, { opacity: 0 }, 0);
+    tl.set(`#od-n${i}`, { opacity: 0 }, 0);
+    A.go(tl, `#od-a${i}`, { y: 56, opacity: 0 }, { y: 0, opacity: 1 }, at, A.SPR.land);
+    A.go(tl, `#od-n${i}`, { y: 32, opacity: 0 }, { y: 0, opacity: 1 }, at, A.SPR.land);
+    if (i > 0) {
+      A.go(tl, `#od-a${i - 1}`, { y: 0, opacity: 1 }, { y: -56, opacity: 0 }, at, A.SPR.land);
+      A.go(tl, `#od-n${i - 1}`, { y: 0, opacity: 1 }, { y: -32, opacity: 0 }, at, A.SPR.land);
+      tl.fromTo(pill, { scale: 1.035 }, { scale: 1, duration: A.SPR.land.dur, ease: A.SPR.land.ease, immediateRender: false }, at);
+    }
+  });
+  // closes back into the island it came from
+  tl.to(["#od-ico", "#od-txt", "#od-amts"], { opacity: 0, duration: 0.16, ease: "power2.in" }, L - 0.5);
+  tl.to(pill, { clipPath: shut, opacity: 0, duration: 0.34, ease: "power3.in" }, L - 0.4);
+};
+</script>

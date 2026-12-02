@@ -1,0 +1,47 @@
+<!--fx
+{"id": "sticky-notes", "order": 23, "name": "פתקים דביקים", "aliases": ["פתקים", "פתקים על הקיר"],
+ "what": "פתקים צהובים נדבקים על הקיר מאחורייך אחד אחרי השני, כל אחד עם כמה מילים",
+ "params": {
+   "text":  {"default": "לענות ללקוחות|הצעת מחיר|לשלם מע״מ|פוסט לאינסטגרם", "help": "מה כתוב על הפתקים עם |, 2 עד 4"},
+   "color": {"default": "#ffe680", "help": "צבע הפתקים"}
+ },
+ "behind": true, "still": 0.8}
+-->
+<style>
+  .sn-n { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; padding: 22px;
+          font: 800 36px/1.15 Heebo; color: #2b2410; letter-spacing: -0.01em;
+          box-shadow: 0 2px 2px rgba(0,0,0,.12), 0 14px 26px rgba(0,0,0,.28); }
+  .sn-n::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22%; background: rgba(0,0,0,.05); }
+  .sn-n::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.25), rgba(255,255,255,0) 45%, rgba(0,0,0,.06)); }
+  .sn-n span { position: relative; z-index: 1; }
+</style>
+
+<template id="back"><div id="sn-wall"></div></template>
+
+<script>
+FX.build = function (tl, P, F, A, L) {
+  const Z = A.zones(F), $ = (s) => document.querySelector(s), wall = $("#sn-wall");
+  const items = A.list(P.text).slice(0, 4), n = items.length;
+  // spots on the wall round the head: the roomier side gets two, they never sit behind the face
+  const size = 214, m = 0.2 * size;   // room for the slap (it lands a little big and tilted) inside the safe zone
+  const L0 = A.SAFE.x0 + m, R0 = A.SAFE.x1 - size - m;
+  const lx = Math.max(L0, Math.min(F.agg.faceX0 - size - 6, L0 + 60)), rx = Math.min(R0, Math.max(F.agg.faceX1 + 6, R0 - 60));
+  const roomL = F.agg.faceX0 - A.SAFE.x0, roomR = A.SAFE.x1 - F.agg.faceX1, wide = roomL >= roomR ? "L" : "R";
+  const top = A.SAFE.y0 + 34, mid = Math.min(Z.headTop + 80, A.SAFE.y1 - size), low = Math.min(Z.headTop + 330, A.SAFE.y1 - size);
+  const spots = wide === "L"
+    ? [[lx, top, -6], [rx, top + 40, 5], [lx, mid + 40, 4], [rx, mid + 120, -4]]
+    : [[rx, top, 6], [lx, top + 40, -5], [rx, mid + 40, -4], [lx, mid + 120, 4]];
+  items.forEach((t, i) => {
+    const [x, y, r] = spots[i];
+    wall.insertAdjacentHTML("beforeend", `<div class="sn-n" id="sn-${i}" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${A.esc(P.color)}"><span>${A.esc(t)}</span></div>`);
+    $("#sn-" + i).dataset.r = r;
+    A.fit($(`#sn-${i} span`), size - 40, 22);
+  });
+  // each one is slapped onto the wall: a little big and tilted, then flat against it; one after another
+  items.forEach((_, i) => {
+    const el = $("#sn-" + i), r = +el.dataset.r, at = 0.1 + i * 0.32;
+    A.go(tl, el, { scale: 1.25, rotation: r * 2.2, opacity: 0 }, { scale: 1, rotation: r, opacity: 1 }, at, A.SPR.land);
+  });
+  [...items].reverse().forEach((_, j) => tl.to("#sn-" + (n - 1 - j), { opacity: 0, scale: 0.96, duration: 0.2, ease: "power3.in" }, L - 0.3 + j * 0.02));
+};
+</script>
