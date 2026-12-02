@@ -51,7 +51,7 @@ FX.build = function (tl, P, F, A, L) {
   const ink = A.ink(String(P.to).replace(/[^\d]/g, "") || "0", `800 ${fs}px Heebo`, fs), gh = ink.bottom - ink.top;
   const h = labelH + 6 + fs, y = Math.max(top0, Z.headTop + 0.25 * gh - ink.bottom - labelH - 6);
   const w = Math.max(num.scrollWidth, document.querySelector("#ct-label").scrollWidth) + 10;
-  const x = A.centreX(Z.cx, w);
+  const x = A.centreX(Z.cx, w + 48) + 24;   // room for the soft shadow on both sides
   A.place(box, x, y, w, h);
 
   // the number jumps in behind the head (blur, 1.15 -> 1), then the digits roll, left settling first

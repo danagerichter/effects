@@ -28,7 +28,7 @@
 <script>
 FX.build = function (tl, P, F, A, L) {
   const Z = A.zones(F), $ = (s) => document.querySelector(s), bar = $("#pr-bar");
-  const w = 840;
+  const w = 800;   // with its shadow it stays inside the safe zone
   bar.style.width = w + "px";
   const h = bar.offsetHeight;   // the hidden full text sizes the bar, so it never grows while typing
   const y = Math.max(A.SAFE.y0 + 10, Math.min((Z.above.y0 + Z.above.y1) / 2 - h / 2, Z.above.y1 - h));
